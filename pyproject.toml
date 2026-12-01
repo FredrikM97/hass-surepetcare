@@ -23,7 +23,7 @@ dev = [
     "pytest-cov==7.1.0",
     "ruff==0.17.6",
     "mypy==2.4.1",
-    "syrupy==6.1.1",
+    "syrupy==7.0.3",
     "voluptuous==0.16.0",
 ]
 
