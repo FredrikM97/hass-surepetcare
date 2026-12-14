@@ -15,7 +15,7 @@ requires-python = ">=3.14.2"
 
 [dependency-groups]
 dev = [
-    "homeassistant==2026.9.4",
+    "homeassistant==2026.12.2",
     "py-surepetcare@git+https://github.com/FredrikM97/py-surepetcare.git@main",
     "pre-commit==4.7.0",
     "pytest==9.2.0",
@@ -24,7 +24,7 @@ dev = [
     "ruff==0.17.6",
     "mypy==2.4.1",
     "syrupy==7.0.3",
-    "voluptuous==0.16.0",
+    "probatio==0.13.0",
 ]
 
 [tool.setuptools.packages.find]
