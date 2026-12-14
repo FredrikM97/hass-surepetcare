@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.helpers.typing import Undefined
 from surepcio import TimelineEvent
 from surepcio.devices import load_device_class
 from surepcio.enums import BowlType, FlapLocking, ProductId, TimelineEventType
@@ -18,6 +19,7 @@ from custom_components.surepcha.button import (
     BUTTON_FIELDS,
     SurePetCareButtonEntityDescription,
 )
+from custom_components.surepcha.const import DOMAIN
 from custom_components.surepcha.entity import FieldPathError
 from custom_components.surepcha.helper import iter_device_events
 from custom_components.surepcha.lock import (
@@ -104,6 +106,37 @@ def test_entity_name_fallback(name_kwargs, expected):
     entity = SurePetCareSensor(MagicMock(), _pet(), description)
     entity._attr_translation_key = None
     assert entity.name == expected
+
+
+@pytest.mark.parametrize(
+    ("parent_id", "registered"),
+    [(None, False), (30, False), (30, True)],
+    ids=["no-parent", "missing-parent", "registered-parent"],
+)
+async def test_device_info_parent_link(
+    hass, mock_config_entry, device_registry, caplog, parent_id, registered
+):
+    mock_config_entry.add_to_hass(hass)
+    expected = Undefined
+    if registered:
+        parent = device_registry.async_get_or_create(
+            config_entry_id=mock_config_entry.entry_id,
+            identifiers={(DOMAIN, str(parent_id))},
+        )
+        expected = parent.id
+    device = load_device_class(ProductId.FEEDER_CONNECT)(
+        {"id": 20, "household_id": 1, "parent_device_id": parent_id}
+    )
+    coordinator = MagicMock(config_entry=mock_config_entry)
+    entity = SurePetCareSensor(
+        coordinator, device, SurePetCareSensorEntityDescription(key="battery")
+    )
+    entity.hass = hass
+
+    info = entity.device_info
+
+    assert info.via_device_id == expected
+    assert "device infos are dataclasses" not in caplog.text
 
 
 def test_device_event_selection_uses_library_matching_and_selects_target_pet():

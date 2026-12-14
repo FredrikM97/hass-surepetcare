@@ -235,7 +235,7 @@ class SurePetCareBaseEntity(CoordinatorEntity[SurePetCareCoordinator], RestoreEn
         if parent_device_id is not None:
             parent_identifier = (DOMAIN, str(parent_device_id))
             try:
-                device_info["via_device_id"] = dr.async_get_device_id_by_identifier(
+                device_info.via_device_id = dr.async_get_device_id_by_identifier(
                     self.hass,
                     parent_identifier,
                     config_entry_id=self.coordinator.config_entry.entry_id,
