@@ -10,7 +10,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.entity import DeviceInfo, EntityDescription
 from homeassistant.helpers.restore_state import RestoreEntity
-from homeassistant.helpers.typing import UNDEFINED
+from homeassistant.helpers.typing import Undefined
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from surepcio.command import Command
 from surepcio.devices.device import SurePetCareBase
@@ -217,7 +217,7 @@ class SurePetCareBaseEntity(CoordinatorEntity[SurePetCareCoordinator], RestoreEn
         name = super().name
         return (
             self.entity_description.key.replace("_", " ").capitalize()
-            if name is UNDEFINED
+            if name is Undefined
             else name
         )
 

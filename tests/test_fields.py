@@ -89,6 +89,23 @@ def _pet():
     )
 
 
+@pytest.mark.parametrize(
+    ("name_kwargs", "expected"),
+    [
+        ({}, "Test field"),
+        ({"name": None}, None),
+        ({"name": ""}, ""),
+        ({"name": "Custom name"}, "Custom name"),
+    ],
+    ids=["undefined", "none", "empty", "custom"],
+)
+def test_entity_name_fallback(name_kwargs, expected):
+    description = SurePetCareSensorEntityDescription(key="test_field", **name_kwargs)
+    entity = SurePetCareSensor(MagicMock(), _pet(), description)
+    entity._attr_translation_key = None
+    assert entity.name == expected
+
+
 def test_device_event_selection_uses_library_matching_and_selects_target_pet():
     pet = _pet()
     other_pet = _pet()
