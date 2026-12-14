@@ -1,6 +1,7 @@
 import asyncio
 import importlib
 import inspect
+from pathlib import Path
 from typing import ClassVar
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -111,6 +112,9 @@ class DummyHass:
 
         class DummyConfig:
             config_dir = "/tmp"
+
+            def path(self, *parts: str) -> str:
+                return str(Path(self.config_dir, *parts))
 
         self.config = DummyConfig()
 

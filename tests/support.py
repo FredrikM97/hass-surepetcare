@@ -9,7 +9,7 @@ from typing import Any, ClassVar
 
 import attr
 import attrs
-import voluptuous as vol
+import probatio as vol
 from homeassistant.config_entries import (
     SOURCE_USER,
     ConfigEntry,
@@ -244,6 +244,7 @@ class HomeAssistantSnapshotSerializer(AmberDataSerializer):
         for key in (
             "categories",
             "compat_aliases",
+            "compat_name",
             "original_name_unprefixed",
             "_cache",
         ):

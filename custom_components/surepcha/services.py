@@ -2,7 +2,7 @@ import logging
 from collections.abc import Callable, Coroutine
 from typing import Any
 
-import voluptuous as vol
+import probatio as vol
 from homeassistant.helpers import device_registry as dr
 from surepcio.devices.device import DeviceBase, SurePetCareBase
 from surepcio.devices.pet import Pet
