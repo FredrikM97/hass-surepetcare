@@ -5,18 +5,17 @@ import pytest
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
 from surepcio import TimelineEvent
 from surepcio.enums import DoorDirection, PetLocation, TimelineEventType
 from surepcio.timeline import MovementResource, TimelineEntityInfo
 from syrupy.assertion import SnapshotAssertion
 
 from . import initialize_entry
-from .support import MockConfigEntry, snapshot_platform
 
 
 @patch("custom_components.surepcha.PLATFORMS", [Platform.SWITCH])
-@pytest.mark.usefixtures("enable_custom_integrations")
-@pytest.mark.usefixtures("entity_registry_enabled_default")
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 @pytest.mark.asyncio
 async def test_platform_setup_and_discovery(
     hass: HomeAssistant,
@@ -34,8 +33,7 @@ async def test_platform_setup_and_discovery(
 
 
 @patch("custom_components.surepcha.PLATFORMS", [Platform.SWITCH])
-@pytest.mark.usefixtures("enable_custom_integrations")
-@pytest.mark.usefixtures("entity_registry_enabled_default")
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 @pytest.mark.asyncio
 async def test_platform_setup_and_discovery_missing_entities(
     hass: HomeAssistant,
@@ -55,8 +53,7 @@ async def test_platform_setup_and_discovery_missing_entities(
 
 
 @patch("custom_components.surepcha.PLATFORMS", [Platform.SWITCH])
-@pytest.mark.usefixtures("enable_custom_integrations")
-@pytest.mark.usefixtures("entity_registry_enabled_default")
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 @pytest.mark.asyncio
 async def test_switch_toggle_and_snapshot(
     hass: HomeAssistant,
@@ -113,8 +110,7 @@ async def test_switch_toggle_and_snapshot(
 
 
 @patch("custom_components.surepcha.PLATFORMS", [Platform.SWITCH])
-@pytest.mark.usefixtures("enable_custom_integrations")
-@pytest.mark.usefixtures("entity_registry_enabled_default")
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("case_name", "raw_where", "expected_state"),

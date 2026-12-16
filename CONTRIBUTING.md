@@ -12,6 +12,28 @@
 - Outside the dev container, install commit hooks with `uv run pre-commit install --install-hooks` after installing dependencies. Remove any `core.hooksPath` override first, since pre-commit requires Git's default hooks directory.
 - Run `uv run pre-commit run --all-files` before opening a pull request. CI runs the same checks on every pull request, including Dependabot updates.
 
+## Tests
+
+Tests use the official `pytest-homeassistant` plugin. Keep its version aligned
+with the pinned `homeassistant` version; it supplies pytest, pytest-asyncio,
+Syrupy, and Home Assistant's shared fixtures and helpers.
+
+Use the plugin's `hass` and registry fixtures directly, and import helpers such
+as `MockConfigEntry`, fixture loaders, and `snapshot_platform` from
+`pytest_homeassistant.common`. Custom integrations are enabled automatically.
+Use `entity_registry_enabled_by_default` for tests that need disabled-by-default
+entities. Keep only SurePetcare-specific fixtures in `tests/conftest.py`.
+
+Exercise config and options flows through `hass.config_entries`, using
+`MockConfigEntry.start_reauth_flow` and `start_reconfigure_flow` for existing
+entries. Seed restoration with `mock_restore_cache` or
+`mock_restore_cache_with_extra_data` and add entities through `MockEntityPlatform`
+to exercise HA's lifecycle rather than mocking restore getters or base hooks.
+Keep API/client mocks at the SurePetcare boundary.
+
+Run `uv run pytest tests`. When deliberately changing snapshot output, use
+`--snapshot-update` and review the resulting diffs before committing.
+
 ## Running Home Assistant locally
 
 From the `hs` directory, run:

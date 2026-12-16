@@ -111,6 +111,7 @@ def test_enable_local_login_rejects_conflicting_settings(
     assert path.read_text() == configuration
 
 
+@pytest.mark.usefixtures("socket_enabled")
 @pytest.mark.parametrize(
     "completed", [[], ["user"], ["user", "core_config", "analytics", "integration"]]
 )

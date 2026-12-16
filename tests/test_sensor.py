@@ -5,6 +5,7 @@ import pytest
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
 from surepcio import TimelineEvent
 from surepcio.enums import DoorDirection, ProductId, TimelineEventType
 from surepcio.timeline import (
@@ -30,7 +31,6 @@ from custom_components.surepcha.sensor import (
 )
 
 from . import initialize_entry
-from .support import MockConfigEntry, snapshot_platform
 
 
 def test_sensor_presentation_uses_descriptor_not_identity(hass):
@@ -55,8 +55,7 @@ def test_sensor_presentation_uses_descriptor_not_identity(hass):
 
 
 @patch("custom_components.surepcha.PLATFORMS", [Platform.SENSOR])
-@pytest.mark.usefixtures("enable_custom_integrations")
-@pytest.mark.usefixtures("entity_registry_enabled_default")
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 @pytest.mark.asyncio
 async def test_platform_setup_and_discovery(
     hass: HomeAssistant,
@@ -74,8 +73,7 @@ async def test_platform_setup_and_discovery(
 
 
 @patch("custom_components.surepcha.PLATFORMS", [Platform.SENSOR])
-@pytest.mark.usefixtures("enable_custom_integrations")
-@pytest.mark.usefixtures("entity_registry_enabled_default")
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 @pytest.mark.asyncio
 async def test_platform_setup_and_discovery_missing_entities(
     hass: HomeAssistant,
@@ -95,7 +93,6 @@ async def test_platform_setup_and_discovery_missing_entities(
 
 
 @patch("custom_components.surepcha.PLATFORMS", [Platform.SENSOR])
-@pytest.mark.usefixtures("enable_custom_integrations")
 async def test_poseidon_fill_percent_uses_report_not_timeline_weight(
     hass, mock_client, mock_config_entry, mock_devices, mock_pets, entity_registry
 ):
@@ -134,7 +131,6 @@ async def test_poseidon_fill_percent_uses_report_not_timeline_weight(
 
 
 @patch("custom_components.surepcha.PLATFORMS", [Platform.SENSOR])
-@pytest.mark.usefixtures("enable_custom_integrations")
 async def test_timeline_tag_attributes_preserve_event_data(
     hass, mock_client, mock_config_entry, mock_devices, mock_pets, entity_registry
 ):
@@ -166,9 +162,7 @@ async def test_timeline_tag_attributes_preserve_event_data(
 
 
 @patch("custom_components.surepcha.PLATFORMS", [Platform.SENSOR])
-@pytest.mark.usefixtures(
-    "enable_custom_integrations", "entity_registry_enabled_default"
-)
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_timeline_labels_are_ha_owned_and_resolved_without_new_events(
     hass,
     mock_client,

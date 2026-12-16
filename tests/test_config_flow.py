@@ -5,10 +5,12 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.area_registry import async_get as async_get_area_registry
+from pytest_homeassistant.common import MockConfigEntry
 from surepcio import Household
 from surepcio.enums import ProductId
 from surepcio.security.exceptions import ApiError, AuthenticationError
 from syrupy.assertion import SnapshotAssertion
+from syrupy.filters import props
 
 from custom_components.surepcha import async_migrate_entry
 from custom_components.surepcha.config_flow import (
@@ -40,8 +42,6 @@ from custom_components.surepcha.migration import (
     _ensure_household_split,
     create_household_config_entries,
 )
-
-from .support import MockConfigEntry
 
 DEVICE_CONFIG_SCHEMAS = {
     product: device_config_schema(product) for product in ProductId
@@ -121,70 +121,74 @@ class MockClient:
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("mock_setup_entry")
 async def test_setup_complete_flow(hass):
-    flow = SurePetCareConfigFlow()
-    flow.hass = hass
-    with (
-        patch("custom_components.surepcha.config_flow.SurePetcareClient", MockClient),
-        patch.object(flow, "async_set_unique_id", return_value=None),
-        patch.object(flow, "_abort_if_unique_id_configured"),
-    ):
-        result = await flow.async_step_user(
-            {"email": "test@example.com", "password": "password123"}
+    with patch("custom_components.surepcha.config_flow.SurePetcareClient", MockClient):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": "user"},
+            data={"email": "test@example.com", "password": "password123"},
         )
         assert result["type"] == FlowResultType.CREATE_ENTRY
+        assert result["result"].unique_id == "1"
 
 
-@pytest.mark.usefixtures("mock_surepetcare_login_control", "enable_custom_integrations")
+@pytest.mark.usefixtures("mock_setup_entry")
 async def test_options_flow(hass: HomeAssistant, mock_config_entry):
     mock_config_entry.add_to_hass(hass)
-    flow = SurePetCareOptionsFlow(mock_config_entry)
+    hass.config_entries.async_update_entry(
+        mock_config_entry, minor_version=SurePetCareConfigFlow.MINOR_VERSION
+    )
 
     area_registry = async_get_area_registry(hass)
     area_registry.async_get_or_create("Kitchen")  # area1
     area_registry.async_get_or_create("Garden")  # area2
 
-    flow.hass = hass
-    result = await flow.async_step_init()
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
     assert result["type"] == FlowResultType.MENU
     assert result["step_id"] == "init"
     assert result["menu_options"] == ["manual_properties", "timeline", "devices"]
 
-    result2 = await flow.async_step_manual_properties()
+    result2 = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "manual_properties"}
+    )
     assert result2["type"] == FlowResultType.FORM
     assert result2["step_id"] == "manual_properties"
     assert LOCATION_INSIDE in result2["data_schema"].schema
     assert LOCATION_OUTSIDE in result2["data_schema"].schema
 
-    result3 = await flow.async_step_manual_properties(
+    result3 = await hass.config_entries.options.async_configure(
+        result2["flow_id"],
         {
             LOCATION_INSIDE: "Kitchen",
             LOCATION_OUTSIDE: "Garden",
-        }
+        },
     )
 
     assert result3["type"] == FlowResultType.CREATE_ENTRY
-    assert flow._options[OPTION_PROPERTIES][MANUAL_PROPERTIES] == {
+    assert mock_config_entry.options[OPTION_PROPERTIES][MANUAL_PROPERTIES] == {
         LOCATION_INSIDE: "Kitchen",
         LOCATION_OUTSIDE: "Garden",
     }
 
-    flow = SurePetCareOptionsFlow(mock_config_entry)
-    flow.hass = hass
-
-    result_timeline = await flow.async_step_timeline()
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    result_timeline = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "timeline"}
+    )
     assert result_timeline["type"] == FlowResultType.FORM
     assert result_timeline["step_id"] == "timeline"
     assert TIMELINE_POLLING_SPEED in result_timeline["data_schema"].schema
 
-    result_timeline2 = await flow.async_step_timeline({TIMELINE_POLLING_SPEED: 120})
+    result_timeline2 = await hass.config_entries.options.async_configure(
+        result_timeline["flow_id"], {TIMELINE_POLLING_SPEED: 120}
+    )
     assert result_timeline2["type"] == FlowResultType.CREATE_ENTRY
-    assert flow._options[OPTION_TIMELINE] == {TIMELINE_POLLING_SPEED: 120}
+    assert mock_config_entry.options[OPTION_TIMELINE] == {TIMELINE_POLLING_SPEED: 120}
 
-    flow = SurePetCareOptionsFlow(mock_config_entry)
-    flow.hass = hass
-
-    result4 = await flow.async_step_devices()
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    result4 = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "devices"}
+    )
     assert result4["type"] == FlowResultType.FORM
     assert result4["step_id"] == "devices"
     device_sections = dict(
@@ -194,31 +198,31 @@ async def test_options_flow(hass: HomeAssistant, mock_config_entry):
     assert device_sections["269654"] not in result4["data_schema"].schema
     assert device_sections["727608"] in result4["data_schema"].schema
 
-    result5 = await flow.async_step_devices(
+    result5 = await hass.config_entries.options.async_configure(
+        result4["flow_id"],
         {
             device_sections["1299453"]: {
                 LOCATION_INSIDE: "Kitchen",
                 LOCATION_OUTSIDE: "Garden",
             },
-            device_sections["269654"]: {},
-        }
+        },
     )
 
     assert result5["type"] == FlowResultType.CREATE_ENTRY
-    assert flow._options[OPTION_DEVICES]["1299453"] == {
+    assert mock_config_entry.options[OPTION_DEVICES]["1299453"] == {
         NAME: "DualScanConnect door",
         PRODUCT_ID: 6,
         LOCATION_INSIDE: "Kitchen",
         LOCATION_OUTSIDE: "Garden",
     }
-    assert flow._options[OPTION_DEVICES]["269654"] == {
+    assert mock_config_entry.options[OPTION_DEVICES]["269654"] == {
         NAME: "Feeder",
         PRODUCT_ID: 4,
     }
+    await hass.async_block_till_done()
 
 
 @pytest.mark.usefixtures("mock_surepetcare_login_control")
-@pytest.mark.usefixtures("enable_custom_integrations")
 async def test_user_flow(
     hass: HomeAssistant,
     snapshot: SnapshotAssertion,
@@ -243,25 +247,26 @@ async def test_user_flow(
     assert result2 == snapshot
 
 
-@pytest.mark.asyncio
-async def test_user_step_skips_fetch_when_auth_has_errors() -> None:
+async def test_user_step_skips_fetch_when_auth_has_errors(hass: HomeAssistant) -> None:
     """A failed login must not attempt to fetch entities with an unauthenticated
     client - regression test for the session-leak fix's auth-failure guard."""
-    flow = SurePetCareConfigFlow()
-
     client = MagicMock()
     client.close = AsyncMock()
 
     with (
         patch.object(
-            flow,
+            SurePetCareConfigFlow,
             "_authenticate",
             AsyncMock(return_value=(client, {"base": "auth_failed"})),
         ),
-        patch.object(flow, "_fetch_all_household_data", AsyncMock()) as fetch_mock,
+        patch.object(
+            SurePetCareConfigFlow, "_fetch_all_household_data", AsyncMock()
+        ) as fetch_mock,
     ):
-        result = await flow.async_step_user(
-            {"email": "test@example.com", "password": "bad-password"}
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": "user"},
+            data={"email": "test@example.com", "password": "bad-password"},
         )
 
     assert result["type"] is FlowResultType.FORM
@@ -270,11 +275,9 @@ async def test_user_step_skips_fetch_when_auth_has_errors() -> None:
     client.close.assert_awaited_once()
 
 
-@pytest.mark.asyncio
+@pytest.mark.usefixtures("mock_setup_entry")
 async def test_user_step_calls_fetch_when_auth_ok(hass: HomeAssistant) -> None:
     """A successful login still fetches entities and creates the entry."""
-    flow = SurePetCareConfigFlow()
-    flow.hass = hass
 
     client = MagicMock()
     client.token = "tok"
@@ -284,9 +287,11 @@ async def test_user_step_calls_fetch_when_auth_ok(hass: HomeAssistant) -> None:
     mock_household = MagicMock(id=123, data={"name": "Test Household"})
 
     with (
-        patch.object(flow, "_authenticate", AsyncMock(return_value=(client, {}))),
         patch.object(
-            flow,
+            SurePetCareConfigFlow, "_authenticate", AsyncMock(return_value=(client, {}))
+        ),
+        patch.object(
+            SurePetCareConfigFlow,
             "_fetch_all_household_data",
             AsyncMock(
                 return_value=[
@@ -294,12 +299,11 @@ async def test_user_step_calls_fetch_when_auth_ok(hass: HomeAssistant) -> None:
                 ]
             ),
         ) as fetch_mock,
-        patch.object(flow, "_trigger_discovery_flows"),
-        patch.object(flow, "async_set_unique_id", AsyncMock()),
-        patch.object(flow, "_abort_if_unique_id_configured"),
     ):
-        result = await flow.async_step_user(
-            {"email": "test@example.com", "password": "good-password"}
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": "user"},
+            data={"email": "test@example.com", "password": "good-password"},
         )
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -307,7 +311,7 @@ async def test_user_step_calls_fetch_when_auth_ok(hass: HomeAssistant) -> None:
     client.close.assert_awaited_once()
 
 
-@pytest.mark.usefixtures("mock_surepetcare_login_control", "enable_custom_integrations")
+@pytest.mark.usefixtures("mock_surepetcare_login_control")
 async def test_reconfiguration_flow(
     hass: HomeAssistant, mock_config_entry, snapshot: SnapshotAssertion
 ):
@@ -316,13 +320,9 @@ async def test_reconfiguration_flow(
     original_devices = dict(mock_config_entry.options[OPTION_DEVICES])
 
     mock_config_entry.add_to_hass(hass)
-    flow = SurePetCareConfigFlow()
-    flow.hass = hass
-    flow._config_entry = mock_config_entry
-    flow.context = {ENTRY_ID: mock_config_entry.entry_id}
-    result = await flow.async_step_reconfigure()
+    result = await mock_config_entry.start_reconfigure_flow(hass)
 
-    new_devices = flow._config_entry.options[OPTION_DEVICES]
+    new_devices = mock_config_entry.options[OPTION_DEVICES]
 
     diff_keys = set(original_devices.keys()) ^ set(new_devices.keys())
 
@@ -349,25 +349,18 @@ async def test_reconfigure_refreshes_title_for_already_split_entry(
     )
     entry.add_to_hass(hass)
 
-    flow = SurePetCareConfigFlow()
-    flow.hass = hass
-    flow.context = {ENTRY_ID: entry.entry_id}
-
-    with (
-        patch("custom_components.surepcha.config_flow.SurePetcareClient", MockClient),
-        patch.object(
-            hass.config_entries.flow, "async_init", AsyncMock(return_value={})
-        ) as init_mock,
-    ):
-        result = await flow.async_step_reconfigure()
+    with patch("custom_components.surepcha.config_flow.SurePetcareClient", MockClient):
+        result = await entry.start_reconfigure_flow(hass)
+        await hass.async_block_till_done()
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "entities_reconfigured"
     assert entry.title == "Test Household"
-    init_mock.assert_not_called()
+    assert hass.config_entries.async_entries(DOMAIN) == [entry]
+    assert hass.config_entries.flow.async_progress() == []
 
 
-@pytest.mark.usefixtures("mock_surepetcare_login_control", "enable_custom_integrations")
+@pytest.mark.usefixtures("mock_setup_entry")
 async def test_options_flow_full(
     mock_config_entry,
     hass: HomeAssistant,
@@ -375,24 +368,22 @@ async def test_options_flow_full(
 ):
     """Test the full options flow for device selection and configuration."""
     mock_config_entry.add_to_hass(hass)
-    flow = SurePetCareOptionsFlow(mock_config_entry)
+    hass.config_entries.async_update_entry(
+        mock_config_entry, minor_version=SurePetCareConfigFlow.MINOR_VERSION
+    )
 
     area_registry = async_get_area_registry(hass)
     area_registry.async_get_or_create("Kitchen")  # area1
     area_registry.async_get_or_create("Garden")  # area2
 
-    flow.hass = hass
-    result = await flow.async_step_init()
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
     assert result["type"] == "menu"
     assert result["step_id"] == "init"
     assert result["menu_options"] == ["manual_properties", "timeline", "devices"]
 
-    assert helper_fetch_area_options(area_registry) == [
-        {"value": "kitchen", "label": "Kitchen"},
-        {"value": "garden", "label": "Garden"},
-    ]
-
-    result2 = await flow.async_step_devices()
+    result2 = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "devices"}
+    )
     assert result2["type"] == "form"
     assert result2["step_id"] == "devices"
 
@@ -400,19 +391,21 @@ async def test_options_flow_full(
         _device_picker_options(mock_config_entry.options[OPTION_DEVICES])
     )
 
-    result3 = await flow.async_step_devices(
+    result3 = await hass.config_entries.options.async_configure(
+        result2["flow_id"],
         {
             device_sections["1299453"]: {
                 LOCATION_INSIDE: "Kitchen",
                 LOCATION_OUTSIDE: "Garden",
-                POLLING_SPEED: 120,
             }
-        }
+        },
     )
 
     assert result3["type"] == "create_entry"
-    assert result3 == snapshot
+    assert result3["handler"] == mock_config_entry.entry_id
+    assert result3 == snapshot(exclude=props("handler"))
     assert mock_config_entry == snapshot
+    await hass.async_block_till_done()
 
 
 @pytest.mark.asyncio
@@ -659,7 +652,7 @@ async def test_ensure_household_split_assigns_household_and_renames_entry(
     assert entry.minor_version == 4
 
 
-@pytest.mark.asyncio
+@pytest.mark.usefixtures("mock_setup_entry")
 async def test_ensure_household_split_splits_remaining_households(
     hass: HomeAssistant,
 ) -> None:
@@ -690,20 +683,19 @@ async def test_ensure_household_split_splits_remaining_households(
             "custom_components.surepcha.migration.SurePetcareClient",
             MultiHouseholdClient,
         ),
-        patch.object(
-            hass.config_entries.flow, "async_init", AsyncMock(return_value={})
-        ) as flow_init_mock,
     ):
         await _ensure_household_split(hass, entry)
 
     assert entry.data[HOUSEHOLD_ID] == 1
     assert entry.unique_id == "1"
     assert entry.title == "First Household"
-    flow_init_mock.assert_awaited_once()
-    assert flow_init_mock.call_args.kwargs["data"][HOUSEHOLD_ID] == 2
+    sibling = hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, "2")
+    assert sibling is not None
+    assert sibling.data[HOUSEHOLD_ID] == 2
+    assert sibling.title == "Second Household"
 
 
-@pytest.mark.asyncio
+@pytest.mark.usefixtures("mock_setup_entry")
 async def test_create_household_config_entries_disables_entry_with_no_devices(
     hass: HomeAssistant,
 ) -> None:
@@ -712,26 +704,17 @@ async def test_create_household_config_entries_disables_entry_with_no_devices(
     empty_household = Household({"id": 2, "name": "Empty Household"})
     populated_household = Household({"id": 3, "name": "Populated Household"})
 
-    created_entries = {}
+    result = await create_household_config_entries(
+        hass,
+        "tok",
+        "dev",
+        [(empty_household, {}), (populated_household, {"1": {"name": "Feeder"}})],
+    )
 
-    async def fake_async_init(domain, *, context, data):
-        entry = MockConfigEntry(
-            domain=domain, data=data, unique_id=str(data[HOUSEHOLD_ID])
-        )
-        entry.add_to_hass(hass)
-        created_entries[data[HOUSEHOLD_ID]] = entry
-        return {"type": "create_entry", "result": entry}
-
-    with patch.object(
-        hass.config_entries.flow, "async_init", side_effect=fake_async_init
-    ):
-        result = await create_household_config_entries(
-            hass,
-            "tok",
-            "dev",
-            [(empty_household, {}), (populated_household, {"1": {"name": "Feeder"}})],
-        )
-
+    created_entries = {
+        entry.data[HOUSEHOLD_ID]: entry
+        for entry in hass.config_entries.async_entries(DOMAIN)
+    }
     assert result is True
     assert created_entries[2].disabled_by is not None
     assert created_entries[3].disabled_by is None
@@ -839,25 +822,25 @@ async def test_ensure_household_split_is_noop_once_household_id_present(
     client_cls.assert_not_called()
 
 
-def helper_fetch_area_options(area_registry):
-    return [
-        {"value": area.id, "label": area.name} for area in area_registry.areas.values()
-    ]
-
-
-@pytest.mark.asyncio
-async def test_user_step_no_devices_found() -> None:
+async def test_user_step_no_devices_found(hass: HomeAssistant) -> None:
     """async_step_user shows an error when fetch returns no devices."""
-    flow = SurePetCareConfigFlow()
     client = MagicMock()
     client.close = AsyncMock()
 
     with (
-        patch.object(flow, "_authenticate", AsyncMock(return_value=(client, {}))),
-        patch.object(flow, "_fetch_all_household_data", AsyncMock(return_value=[])),
+        patch.object(
+            SurePetCareConfigFlow, "_authenticate", AsyncMock(return_value=(client, {}))
+        ),
+        patch.object(
+            SurePetCareConfigFlow,
+            "_fetch_all_household_data",
+            AsyncMock(return_value=[]),
+        ),
     ):
-        result = await flow.async_step_user(
-            {"email": "test@example.com", "password": "pass"}
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": "user"},
+            data={"email": "test@example.com", "password": "pass"},
         )
 
     assert result["type"] is FlowResultType.FORM
@@ -870,30 +853,28 @@ async def test_user_step_aborts_when_all_households_already_configured(
     hass: HomeAssistant,
 ) -> None:
     """async_step_user aborts when every returned household already has a config entry."""
-    flow = SurePetCareConfigFlow()
-    flow.hass = hass
     client = MagicMock()
     client.token = "tok"
     client.device_id = "dev"
     client.close = AsyncMock()
     mock_household = MagicMock(id=999)
 
-    existing_entry = MagicMock()
+    existing_entry = MockConfigEntry(domain=DOMAIN, unique_id="999", data={})
+    existing_entry.add_to_hass(hass)
     with (
-        patch.object(flow, "_authenticate", AsyncMock(return_value=(client, {}))),
         patch.object(
-            flow,
+            SurePetCareConfigFlow, "_authenticate", AsyncMock(return_value=(client, {}))
+        ),
+        patch.object(
+            SurePetCareConfigFlow,
             "_fetch_all_household_data",
             AsyncMock(return_value=[(mock_household, {})]),
         ),
-        patch.object(
-            hass.config_entries,
-            "async_entry_for_domain_unique_id",
-            return_value=existing_entry,
-        ),
     ):
-        result = await flow.async_step_user(
-            {"email": "test@example.com", "password": "pass"}
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": "user"},
+            data={"email": "test@example.com", "password": "pass"},
         )
 
     assert result["type"] is FlowResultType.ABORT
@@ -901,29 +882,25 @@ async def test_user_step_aborts_when_all_households_already_configured(
     client.close.assert_awaited_once()
 
 
-@pytest.mark.asyncio
+@pytest.mark.usefixtures("mock_setup_entry")
 async def test_integration_discovery_step(hass) -> None:
     """async_step_integration_discovery creates an entry for the discovered household."""
-    flow = SurePetCareConfigFlow()
-    flow.hass = hass
-
-    with (
-        patch.object(flow, "async_set_unique_id", AsyncMock()),
-        patch.object(flow, "_abort_if_unique_id_configured"),
-    ):
-        result = await flow.async_step_integration_discovery(
-            {
-                HOUSEHOLD_ID: 99,
-                NAME: "Second Home",
-                TOKEN: "tok",
-                CLIENT_DEVICE_ID: "dev",
-                OPTION_DEVICES: {"1": {NAME: "Cat flap", PRODUCT_ID: 6}},
-            }
-        )
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": "integration_discovery"},
+        data={
+            HOUSEHOLD_ID: 99,
+            NAME: "Second Home",
+            TOKEN: "tok",
+            CLIENT_DEVICE_ID: "dev",
+            OPTION_DEVICES: {"1": {NAME: "Cat flap", PRODUCT_ID: 6}},
+        },
+    )
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Second Home"
     assert result["data"][HOUSEHOLD_ID] == 99
+    assert result["result"].unique_id == "99"
 
 
 @pytest.mark.asyncio
@@ -953,18 +930,15 @@ async def test_reconfigure_auth_failure(hass) -> None:
     )
     entry.add_to_hass(hass)
 
-    flow = SurePetCareConfigFlow()
-    flow.hass = hass
-    flow.context = {ENTRY_ID: entry.entry_id}
     client = MagicMock()
     client.close = AsyncMock()
 
     with patch.object(
-        flow,
+        SurePetCareConfigFlow,
         "_authenticate",
         AsyncMock(return_value=(client, {"base": "auth_failed"})),
     ):
-        result = await flow.async_step_reconfigure()
+        result = await entry.start_reconfigure_flow(hass)
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "auth_failed"
@@ -993,16 +967,19 @@ async def test_reconfigure_household_not_found(
         options={OPTION_DEVICES: {}, OPTION_PROPERTIES: {}},
     )
     entry.add_to_hass(hass)
-    flow = SurePetCareConfigFlow()
-    flow.hass = hass
-    flow.context = {ENTRY_ID: entry.entry_id}
     client = MagicMock(close=AsyncMock())
 
     with (
-        patch.object(flow, "_authenticate", AsyncMock(return_value=(client, {}))),
-        patch.object(flow, "_fetch_all_household_data", AsyncMock(return_value=[])),
+        patch.object(
+            SurePetCareConfigFlow, "_authenticate", AsyncMock(return_value=(client, {}))
+        ),
+        patch.object(
+            SurePetCareConfigFlow,
+            "_fetch_all_household_data",
+            AsyncMock(return_value=[]),
+        ),
     ):
-        result = await flow.async_step_reconfigure()
+        result = await entry.start_reconfigure_flow(hass)
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "entities_reconfigured"
@@ -1017,16 +994,19 @@ async def test_reconfigure_no_unclaimed_household(hass: HomeAssistant) -> None:
         options={OPTION_DEVICES: {}, OPTION_PROPERTIES: {}},
     )
     entry.add_to_hass(hass)
-    flow = SurePetCareConfigFlow()
-    flow.hass = hass
-    flow.context = {ENTRY_ID: entry.entry_id}
     client = MagicMock(close=AsyncMock())
 
     with (
-        patch.object(flow, "_authenticate", AsyncMock(return_value=(client, {}))),
-        patch.object(flow, "_fetch_all_household_data", AsyncMock(return_value=[])),
+        patch.object(
+            SurePetCareConfigFlow, "_authenticate", AsyncMock(return_value=(client, {}))
+        ),
+        patch.object(
+            SurePetCareConfigFlow,
+            "_fetch_all_household_data",
+            AsyncMock(return_value=[]),
+        ),
     ):
-        result = await flow.async_step_reconfigure()
+        result = await entry.start_reconfigure_flow(hass)
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "entities_reconfigured"
@@ -1049,18 +1029,19 @@ async def test_reauth_household_lookup_errors(
     expected: str,
 ) -> None:
     """Authentication, API, and connection errors keep the reauth form open."""
-    flow = SurePetCareConfigFlow()
-    flow.hass = hass
     mock_config_entry.add_to_hass(hass)
     client = MagicMock(close=AsyncMock())
     client.api = AsyncMock(side_effect=error)
 
     with (
-        patch.object(flow, "_get_reauth_entry", return_value=mock_config_entry),
-        patch.object(flow, "_authenticate", AsyncMock(return_value=(client, {}))),
+        patch.object(
+            SurePetCareConfigFlow, "_authenticate", AsyncMock(return_value=(client, {}))
+        ),
     ):
-        result = await flow.async_step_reauth_confirm(
-            {CONF_EMAIL: "test@example.com", CONF_PASSWORD: "password"}
+        result = await mock_config_entry.start_reauth_flow(hass)
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {CONF_EMAIL: "test@example.com", CONF_PASSWORD: "password"},
         )
 
     assert result["type"] is FlowResultType.FORM
@@ -1068,7 +1049,7 @@ async def test_reauth_household_lookup_errors(
     client.close.assert_awaited_once()
 
 
-@pytest.mark.usefixtures("mock_surepetcare_login_control", "enable_custom_integrations")
+@pytest.mark.usefixtures("mock_surepetcare_login_control")
 async def test_reconfigure_legacy_no_household_id(hass: HomeAssistant) -> None:
     """async_step_reconfigure migrates a legacy entry that has no HOUSEHOLD_ID."""
     legacy_entry = MockConfigEntry(
@@ -1079,11 +1060,7 @@ async def test_reconfigure_legacy_no_household_id(hass: HomeAssistant) -> None:
     )
     legacy_entry.add_to_hass(hass)
 
-    flow = SurePetCareConfigFlow()
-    flow.hass = hass
-    flow.context = {ENTRY_ID: legacy_entry.entry_id}
-
-    result = await flow.async_step_reconfigure()
+    result = await legacy_entry.start_reconfigure_flow(hass)
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "entities_reconfigured"
@@ -1138,8 +1115,6 @@ async def test_reauth_step_delegates_to_confirm(hass) -> None:
 @pytest.mark.asyncio
 async def test_reauth_confirm_shows_form(hass) -> None:
     """async_step_reauth_confirm with no input shows the reauth form."""
-    flow = SurePetCareConfigFlow()
-    flow.hass = hass
     reauth_entry = MockConfigEntry(
         domain=DOMAIN,
         data={TOKEN: "tok", CLIENT_DEVICE_ID: "dev", CONF_EMAIL: "a@b.com"},
@@ -1147,8 +1122,7 @@ async def test_reauth_confirm_shows_form(hass) -> None:
     )
     reauth_entry.add_to_hass(hass)
 
-    with patch.object(flow, "_get_reauth_entry", return_value=reauth_entry):
-        result = await flow.async_step_reauth_confirm()
+    result = await reauth_entry.start_reauth_flow(hass)
 
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "reauth_confirm"
@@ -1156,9 +1130,7 @@ async def test_reauth_confirm_shows_form(hass) -> None:
 
 @pytest.mark.asyncio
 async def test_reauth_confirm_success(hass: HomeAssistant) -> None:
-    """async_step_reauth_confirm with valid credentials calls update_reload_and_abort."""
-    flow = SurePetCareConfigFlow()
-    flow.hass = hass
+    """Valid credentials update the existing entry and reload it."""
     reauth_entry = MockConfigEntry(
         domain=DOMAIN,
         data={TOKEN: "old", CLIENT_DEVICE_ID: "dev"},
@@ -1172,33 +1144,29 @@ async def test_reauth_confirm_success(hass: HomeAssistant) -> None:
     client.close = AsyncMock()
 
     with (
-        patch.object(flow, "_get_reauth_entry", return_value=reauth_entry),
         patch.object(
-            flow, "_authenticate", AsyncMock(return_value=(client, {}))
+            SurePetCareConfigFlow, "_authenticate", AsyncMock(return_value=(client, {}))
         ) as authenticate,
         patch.object(
-            flow,
-            "async_update_reload_and_abort",
-            return_value={"type": "abort", "reason": "reauth_successful"},
-        ) as mock_abort,
+            hass.config_entries, "async_reload", return_value=True
+        ) as reload_entry,
     ):
-        result = await flow.async_step_reauth_confirm(
-            {CONF_EMAIL: "a@b.com", CONF_PASSWORD: "new_pass"}
+        result = await reauth_entry.start_reauth_flow(hass)
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_EMAIL: "a@b.com", CONF_PASSWORD: "new_pass"}
         )
+        await hass.async_block_till_done()
 
+    assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
     authenticate.assert_awaited_once_with(email="a@b.com", password="new_pass")
-    mock_abort.assert_called_once_with(
-        reauth_entry,
-        data_updates={TOKEN: "new_token", CLIENT_DEVICE_ID: "new_dev"},
-    )
+    assert reauth_entry.data == {TOKEN: "new_token", CLIENT_DEVICE_ID: "new_dev"}
+    reload_entry.assert_awaited_once_with(reauth_entry.entry_id)
     client.close.assert_awaited_once()
 
 
 async def test_reauth_invalid_credentials(hass: HomeAssistant) -> None:
     """Rejected credentials keep the form open without changing the entry."""
-    flow = SurePetCareConfigFlow()
-    flow.hass = hass
     entry = MockConfigEntry(domain=DOMAIN, data={TOKEN: "old", CLIENT_DEVICE_ID: "dev"})
     entry.add_to_hass(hass)
     client = MagicMock()
@@ -1206,14 +1174,14 @@ async def test_reauth_invalid_credentials(hass: HomeAssistant) -> None:
     client.close = AsyncMock()
 
     with (
-        patch.object(flow, "_get_reauth_entry", return_value=entry),
         patch(
             "custom_components.surepcha.config_flow.SurePetcareClient",
             return_value=client,
         ),
     ):
-        result = await flow.async_step_reauth_confirm(
-            {CONF_EMAIL: "a@b.com", CONF_PASSWORD: "wrong"}
+        result = await entry.start_reauth_flow(hass)
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_EMAIL: "a@b.com", CONF_PASSWORD: "wrong"}
         )
 
     assert result["type"] is FlowResultType.FORM
@@ -1233,8 +1201,6 @@ async def test_reauth_checks_household(
     errors: dict[str, str],
 ) -> None:
     """Only an account with access to the existing household can replace credentials."""
-    flow = SurePetCareConfigFlow()
-    flow.hass = hass
     mock_config_entry.add_to_hass(hass)
     client = MagicMock()
     client.token = "new_token"
@@ -1243,21 +1209,33 @@ async def test_reauth_checks_household(
     client.close = AsyncMock()
 
     with (
-        patch.object(flow, "_get_reauth_entry", return_value=mock_config_entry),
-        patch.object(flow, "_authenticate", AsyncMock(return_value=(client, {}))),
         patch.object(
-            flow, "async_update_reload_and_abort", return_value={"errors": {}}
+            SurePetCareConfigFlow, "_authenticate", AsyncMock(return_value=(client, {}))
         ),
+        patch.object(
+            hass.config_entries, "async_reload", return_value=True
+        ) as reload_entry,
     ):
-        result = await flow.async_step_reauth_confirm(
-            {CONF_EMAIL: "a@b.com", CONF_PASSWORD: "new_pass"}
+        result = await mock_config_entry.start_reauth_flow(hass)
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_EMAIL: "a@b.com", CONF_PASSWORD: "new_pass"}
         )
+        await hass.async_block_till_done()
 
-    assert result["errors"] == errors
+    if errors:
+        assert result["type"] is FlowResultType.FORM
+        assert result["errors"] == errors
+        assert mock_config_entry.data[TOKEN] == "abc"
+        reload_entry.assert_not_awaited()
+    else:
+        assert result["type"] is FlowResultType.ABORT
+        assert result["reason"] == "reauth_successful"
+        assert mock_config_entry.data[TOKEN] == "new_token"
+        assert mock_config_entry.data[HOUSEHOLD_ID] == 12345
+        reload_entry.assert_awaited_once_with(mock_config_entry.entry_id)
     client.close.assert_awaited_once()
 
 
-@pytest.mark.usefixtures("enable_custom_integrations")
 async def test_reauth_updates_existing_entry(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry
 ) -> None:
@@ -1280,11 +1258,7 @@ async def test_reauth_updates_existing_entry(
             hass.config_entries, "async_reload", AsyncMock(return_value=True)
         ) as reload_entry,
     ):
-        result = await hass.config_entries.flow.async_init(
-            DOMAIN,
-            context={"source": "reauth", "entry_id": mock_config_entry.entry_id},
-            data=mock_config_entry.data,
-        )
+        result = await mock_config_entry.start_reauth_flow(hass)
         assert result["step_id"] == "reauth_confirm"
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
@@ -1313,10 +1287,9 @@ async def test_options_init_hides_flap_and_devices_menus_when_no_devices(
     Timeline is household-wide, but manual properties require an assigned flap.
     """
     mock_config_entry_missing_entities.add_to_hass(hass)
-    flow = SurePetCareOptionsFlow(mock_config_entry_missing_entities)
-    flow.hass = hass
-
-    result = await flow.async_step_init()
+    result = await hass.config_entries.options.async_init(
+        mock_config_entry_missing_entities.entry_id
+    )
 
     assert result["type"] == FlowResultType.MENU
     assert result["menu_options"] == ["timeline"]
@@ -1334,21 +1307,24 @@ def test_device_picker_unknown_product_id() -> None:
     assert "Unknown" in labels["99"]
 
 
-@pytest.mark.asyncio
+@pytest.mark.usefixtures("mock_setup_entry")
 async def test_trigger_discovery_flows(hass) -> None:
-    """_trigger_discovery_flows calls async_create_task for each additional household."""
+    """Scheduled discovery flows create entries for additional households."""
     flow = SurePetCareConfigFlow()
     flow.hass = hass
     mock_household = MagicMock(id=99)
     mock_household.data = {"name": "Second Home"}
 
-    with patch.object(
-        hass.config_entries.flow, "async_init", AsyncMock(return_value=None)
-    ):
-        flow._trigger_discovery_flows(
-            "tok", "dev", [(mock_household, {"1": {NAME: "Cat flap"}})]
-        )
-        await hass.async_block_till_done()
+    flow._trigger_discovery_flows(
+        "tok", "dev", [(mock_household, {"1": {NAME: "Cat flap"}})]
+    )
+    await hass.async_block_till_done()
+
+    entry = hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, "99")
+    assert entry is not None
+    assert entry.title == "Second Home"
+    assert entry.data == {TOKEN: "tok", CLIENT_DEVICE_ID: "dev", HOUSEHOLD_ID: 99}
+    assert entry.options[OPTION_DEVICES] == {"1": {NAME: "Cat flap"}}
 
 
 @pytest.mark.asyncio

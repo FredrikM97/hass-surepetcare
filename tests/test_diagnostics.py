@@ -1,10 +1,11 @@
-import json
-from types import SimpleNamespace
-
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.json import json_bytes
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.components.diagnostics import (
+    get_diagnostics_for_config_entry,
+    get_diagnostics_for_device,
+)
 from surepcio import SurePetcareClient
 from surepcio.devices.device import DeviceBase, PetBase
 from syrupy.assertion import SnapshotAssertion
@@ -16,32 +17,30 @@ from custom_components.surepcha.const import (
     OPTION_DEVICES,
     OPTION_PROPERTIES,
 )
+from custom_components.surepcha.coordinator import SurePetCareRuntimeData
 from custom_components.surepcha.diagnostics import (
-    async_get_config_entry_diagnostics,
     async_get_device_diagnostics,
 )
 
 from . import initialize_entry
-from .support import MockConfigEntry
 
 
 @pytest.mark.parametrize("mock_device_name", ["feeder_connect"])
-@pytest.mark.usefixtures("enable_custom_integrations")
 async def test_entry_diagnostics(
     hass: HomeAssistant,
     mock_client: SurePetcareClient,
     mock_config_entry: MockConfigEntry,
     mock_device: list[DeviceBase],
     mock_pet: list[PetBase],
+    hass_client,
     snapshot: SnapshotAssertion,
 ) -> None:
-    """Test config entry diagnostics."""
+    """Test config entry diagnostics through Home Assistant's HTTP API."""
     await initialize_entry(hass, mock_client, mock_config_entry, mock_device, mock_pet)
 
-    result = json_bytes(
-        await async_get_config_entry_diagnostics(hass, mock_config_entry)
+    result = await get_diagnostics_for_config_entry(
+        hass, hass_client, mock_config_entry
     )
-    result = json.loads(result)
 
     # Verify sensitive data is redacted
     assert result["entry_data"]["token"] == "**REDACTED**"
@@ -58,7 +57,6 @@ async def test_entry_diagnostics(
 
 
 @pytest.mark.parametrize("mock_device_name", ["feeder_connect"])
-@pytest.mark.usefixtures("enable_custom_integrations")
 async def test_device_diagnostics(
     hass: HomeAssistant,
     mock_client: SurePetcareClient,
@@ -66,9 +64,10 @@ async def test_device_diagnostics(
     mock_device: list[DeviceBase],
     mock_pet: list[PetBase],
     device_registry: dr.DeviceRegistry,
+    hass_client,
     snapshot: SnapshotAssertion,
 ) -> None:
-    """Test device diagnostics."""
+    """Test device diagnostics through Home Assistant's HTTP API."""
     await initialize_entry(hass, mock_client, mock_config_entry, mock_device, mock_pet)
 
     device = device_registry.async_get_device_by_identifier(
@@ -76,8 +75,8 @@ async def test_device_diagnostics(
     )
     assert device, repr(device_registry.devices)
 
-    result = json.loads(
-        json_bytes(await async_get_device_diagnostics(hass, mock_config_entry, device))
+    result = await get_diagnostics_for_device(
+        hass, hass_client, mock_config_entry, device
     )
 
     # Device diagnostics includes entry options, so validate the same contract here.
@@ -91,13 +90,18 @@ async def test_device_diagnostics(
 
 
 async def test_device_diagnostics_without_matching_coordinator(
-    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_coordinator,
+    device_registry,
 ) -> None:
     """Return no diagnostics when this entry has no coordinator for the device."""
-    mock_config_entry.runtime_data = SimpleNamespace(
-        coordinator=SimpleNamespace(devices={"other": SimpleNamespace(id="other")})
+    mock_config_entry.add_to_hass(hass)
+    mock_config_entry.runtime_data = SurePetCareRuntimeData(mock_coordinator)
+    device = device_registry.async_get_or_create(
+        config_entry_id=mock_config_entry.entry_id,
+        identifiers={(DOMAIN, "missing")},
     )
-    device = SimpleNamespace(identifiers={(DOMAIN, "missing")})
 
     result = await async_get_device_diagnostics(hass, mock_config_entry, device)
 

@@ -1,4 +1,4 @@
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from homeassistant.components.binary_sensor import (
@@ -7,6 +7,11 @@ from homeassistant.components.binary_sensor import (
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    mock_restore_cache,
+    snapshot_platform,
+)
 from surepcio import SurePetcareClient
 from surepcio.enums import ProductId
 from syrupy.assertion import SnapshotAssertion
@@ -25,7 +30,6 @@ from custom_components.surepcha.switch import (
 )
 
 from . import initialize_entry
-from .support import MockConfigEntry, snapshot_platform
 
 
 @pytest.mark.parametrize("translation_key", [None, "custom_translation"])
@@ -89,55 +93,52 @@ def test_connectivity_availability_uses_device_class(translation_key):
     ],
 )
 async def test_boolean_platform_restores_state_without_changing_native_reading(
-    expected, entity_class, description_type, platform, true_state, false_state, getter
+    hass,
+    mock_entity_platform,
+    mock_coordinator,
+    mock_devices,
+    expected,
+    entity_class,
+    description_type,
+    platform,
+    true_state,
+    false_state,
+    getter,
 ):
-    coordinator = MagicMock(last_update_success=True)
-    coordinator.device_errors = {}
-    device = MagicMock(id=1, product=ProductId.HUB, available=True)
-    device.current = None
+    reading = {"value": None}
     description = description_type(
         key="example",
-        value="current",
+        value=lambda entity: reading["value"],
     )
-    entity = entity_class(coordinator, device, description)
-    entity.async_get_last_state = AsyncMock(
-        return_value=State(
-            f"{platform}.example", true_state if expected else false_state
-        )
+    entity = entity_class(mock_coordinator, mock_devices[0], description)
+    entity.entity_id = f"{platform}.example"
+    mock_restore_cache(
+        hass,
+        [State(entity.entity_id, true_state if expected else false_state)],
     )
-    entity.async_on_remove = MagicMock()
-    with (
-        patch(
-            "custom_components.surepcha.entity.CoordinatorEntity.async_added_to_hass",
-            new=AsyncMock(),
-        ),
-    ):
-        await entity.async_added_to_hass()
-    entity.async_get_last_state.assert_awaited_once()
+    await mock_entity_platform(platform).async_add_entities([entity])
     assert entity.available
     assert getattr(entity, getter) is expected
-    entity.async_write_ha_state = MagicMock()
 
-    device.current = None
-    entity._handle_coordinator_update()
+    reading["value"] = None
+    mock_coordinator.async_update_listeners()
     assert getattr(entity, getter) is None
     assert entity.available
 
-    device.current = False
-    entity._handle_coordinator_update()
+    reading["value"] = False
+    mock_coordinator.async_update_listeners()
     assert getattr(entity, getter) is False
-    device.current = 0
-    entity._handle_coordinator_update()
+    reading["value"] = 0
+    mock_coordinator.async_update_listeners()
     assert getattr(entity, getter) is False
-    device.current = True
-    entity._handle_coordinator_update()
+    reading["value"] = True
+    mock_coordinator.async_update_listeners()
     assert getattr(entity, getter) is True
     assert entity.available
 
 
 @patch("custom_components.surepcha.PLATFORMS", [Platform.BINARY_SENSOR])
-@pytest.mark.usefixtures("enable_custom_integrations")
-@pytest.mark.usefixtures("entity_registry_enabled_default")
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 @pytest.mark.asyncio
 async def test_platform_setup_and_discovery(
     hass: HomeAssistant,
@@ -155,8 +156,7 @@ async def test_platform_setup_and_discovery(
 
 
 @patch("custom_components.surepcha.PLATFORMS", [Platform.BINARY_SENSOR])
-@pytest.mark.usefixtures("enable_custom_integrations")
-@pytest.mark.usefixtures("entity_registry_enabled_default")
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 @pytest.mark.asyncio
 async def test_platform_setup_and_discovery_missing_entities(
     hass: HomeAssistant,

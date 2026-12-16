@@ -8,6 +8,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers.entity_platform import async_get_platforms
+from pytest_homeassistant.common import MockConfigEntry
 from surepcio.security.exceptions import ApiError, AuthenticationError
 
 from custom_components.surepcha import setup_devices
@@ -16,16 +17,14 @@ from custom_components.surepcha.coordinator import (
 )
 
 from . import initialize_entry
-from .support import MockConfigEntry
 
 
 @pytest.fixture
 def mock_coordinator_update_data() -> Generator[None]:
-    """Exercise real coordinator polling rather than the global polling mock."""
+    """Exercise real coordinator polling rather than the client fixture mock."""
     yield
 
 
-@pytest.mark.usefixtures("enable_custom_integrations")
 @pytest.mark.parametrize("auth_failed", [False, True])
 async def test_first_refresh_failure_unloads_restored_entities_and_can_retry(
     hass, mock_client, mock_config_entry, mock_devices, mock_pets, auth_failed
@@ -200,7 +199,6 @@ async def test_timeline_auth_error(
     assert not coordinator.state._seen_ids
 
 
-@pytest.mark.usefixtures("enable_custom_integrations")
 async def test_polling_starts_reauth(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,

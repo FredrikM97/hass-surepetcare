@@ -2,13 +2,15 @@
 
 import asyncio
 from datetime import timedelta
-from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 from homeassistant.components.sensor import SensorDeviceClass, SensorExtraStoredData
 from homeassistant.core import State
-from surepcio.enums import ProductId
+from pytest_homeassistant.common import (
+    mock_restore_cache,
+    mock_restore_cache_with_extra_data,
+)
 
 from custom_components.surepcha.binary_sensor import (
     SurePetCareBinarySensor,
@@ -60,34 +62,30 @@ from . import initialize_entry
     ids=["label", "converted-weight", "zero"],
 )
 async def test_sensor_restores_legacy_state_without_native_data(
-    hass, saved, attributes, metadata, snapshot
+    hass,
+    mock_entity_platform,
+    mock_coordinator,
+    mock_devices,
+    saved,
+    attributes,
+    metadata,
+    snapshot,
 ):
-    coordinator = MagicMock(last_update_success=True)
-    coordinator.device_errors = {}
     entity = SurePetCareSensor(
-        coordinator,
-        SimpleNamespace(id=1, product=ProductId.HUB, available=True),
+        mock_coordinator,
+        mock_devices[0],
         SurePetCareSensorEntityDescription(key="example", **metadata),
     )
-    entity.async_get_last_state = AsyncMock(
-        return_value=State("sensor.example", saved, attributes)
-    )
-    entity.async_get_last_sensor_data = AsyncMock(return_value=None)
-    entity.async_on_remove = MagicMock()
-    entity.async_write_ha_state = MagicMock()
-    with patch(
-        "custom_components.surepcha.entity.CoordinatorEntity.async_added_to_hass",
-        new=AsyncMock(),
-    ):
-        await entity.async_added_to_hass()
-    entity._handle_coordinator_update()
+    entity.entity_id = "sensor.example"
+    mock_restore_cache(hass, [State("sensor.example", saved, attributes)])
+    await mock_entity_platform("sensor").async_add_entities([entity])
+    mock_coordinator.async_update_listeners()
     assert {
         "value": entity.native_value,
         "attributes": entity.extra_state_attributes,
     } == snapshot
 
 
-@pytest.mark.usefixtures("enable_custom_integrations")
 @pytest.mark.parametrize("polling_speed", [None, 120])
 async def test_setup_awaits_restore_hook_before_polling(
     hass, mock_client, mock_config_entry, mock_devices, mock_pets, polling_speed
@@ -181,6 +179,9 @@ async def test_setup_awaits_restore_hook_before_polling(
 )
 async def test_platform_restores_native_state_then_reads_live_observations(
     hass,
+    mock_entity_platform,
+    mock_coordinator,
+    mock_devices,
     entity_type,
     description_type,
     platform,
@@ -188,12 +189,10 @@ async def test_platform_restores_native_state_then_reads_live_observations(
     saved_state,
     live_value,
 ):
-    coordinator = MagicMock(last_update_success=True)
-    coordinator.device_errors = {}
-    device = SimpleNamespace(id=1, product=ProductId.HUB, available=True, current=None)
+    reading = {"value": None}
     description = description_type(
         key="example",
-        value=lambda entity: entity.device.current,
+        value=lambda entity: reading["value"],
         **(
             {
                 "format_value": lambda entity: (
@@ -206,31 +205,19 @@ async def test_platform_restores_native_state_then_reads_live_observations(
             else {}
         ),
     )
-    entity = entity_type(coordinator, device, description)
-    entity.async_write_ha_state = MagicMock()
-    entity.async_get_last_state = AsyncMock(
-        return_value=State(
-            f"{platform}.example",
-            saved_state,
-            {"saved_attribute": "retained"},
-        )
-    )
+    entity = entity_type(mock_coordinator, mock_devices[0], description)
+    entity.entity_id = f"{platform}.example"
+    saved = State(entity.entity_id, saved_state, {"saved_attribute": "retained"})
     if platform == "sensor":
-        entity.async_get_last_sensor_data = AsyncMock(
-            return_value=SensorExtraStoredData(saved_value, None)
+        mock_restore_cache_with_extra_data(
+            hass, [(saved, SensorExtraStoredData(saved_value, None).as_dict())]
         )
-    entity.async_on_remove = MagicMock()
+    else:
+        mock_restore_cache(hass, [saved])
+    await mock_entity_platform(platform).async_add_entities([entity])
 
-    with patch(
-        "custom_components.surepcha.entity.CoordinatorEntity.async_added_to_hass",
-        new=AsyncMock(),
-    ):
-        await entity.async_added_to_hass()
-
-    entity.async_get_last_state.assert_awaited_once()
     assert entity.available
     if platform == "sensor":
-        entity.async_get_last_sensor_data.assert_awaited_once()
         assert entity.native_value == saved_value
     else:
         assert (
@@ -244,8 +231,8 @@ async def test_platform_restores_native_state_then_reads_live_observations(
         )
     assert entity.extra_state_attributes == {"saved_attribute": "retained"}
 
-    device.current = live_value
-    entity._handle_coordinator_update()
+    reading["value"] = live_value
+    mock_coordinator.async_update_listeners()
     if platform == "sensor":
         assert entity.native_value == "Live label"
     else:
@@ -260,8 +247,8 @@ async def test_platform_restores_native_state_then_reads_live_observations(
         )
     assert entity.available
 
-    device.current = None
-    entity._handle_coordinator_update()
+    reading["value"] = None
+    mock_coordinator.async_update_listeners()
     if platform == "sensor":
         assert entity.native_value is None
     else:
@@ -279,59 +266,68 @@ async def test_platform_restores_native_state_then_reads_live_observations(
 
 
 @pytest.mark.parametrize("platform_state", ["unknown", "unavailable"])
-async def test_invalid_saved_state_is_not_restored_but_is_still_queried(
-    hass, platform_state
+async def test_invalid_saved_state_does_not_restore_native_data(
+    hass, mock_entity_platform, mock_coordinator, mock_devices, platform_state
 ):
-    coordinator = MagicMock(last_update_success=True)
-    coordinator.device_errors = {}
-    device = SimpleNamespace(id=1, product=ProductId.HUB, available=True)
     entity = SurePetCareSensor(
-        coordinator,
-        device,
+        mock_coordinator,
+        mock_devices[0],
         SurePetCareSensorEntityDescription(key="example"),
     )
-    entity.async_get_last_state = AsyncMock(
-        return_value=State("sensor.example", platform_state)
+    entity.entity_id = "sensor.example"
+    mock_restore_cache_with_extra_data(
+        hass,
+        [
+            (
+                State(entity.entity_id, platform_state),
+                SensorExtraStoredData("Saved", None).as_dict(),
+            )
+        ],
     )
-    entity.async_get_last_sensor_data = AsyncMock(
-        return_value=SensorExtraStoredData("Saved", None)
-    )
-    entity.async_on_remove = MagicMock()
-    with patch(
-        "custom_components.surepcha.entity.CoordinatorEntity.async_added_to_hass",
-        new=AsyncMock(),
-    ):
-        await entity.async_added_to_hass()
-    entity.async_get_last_state.assert_awaited_once()
-    entity.async_get_last_sensor_data.assert_not_awaited()
+    await mock_entity_platform("sensor").async_add_entities([entity])
     assert entity.native_value is None
 
 
 @pytest.mark.parametrize(
-    "entity_type,description_type",
+    "entity_type,description_type,platform",
     [
-        (SurePetCareSelect, SurePetCareSelectEntityDescription),
-        (SurePetCareButton, SurePetCareButtonEntityDescription),
+        (SurePetCareSelect, SurePetCareSelectEntityDescription, "select"),
+        (SurePetCareButton, SurePetCareButtonEntityDescription, "button"),
     ],
 )
-async def test_command_only_choice_and_action_entities_do_not_restore(
-    hass, entity_type, description_type
+async def test_command_only_entities_do_not_restore_domain_attributes(
+    hass,
+    mock_entity_platform,
+    mock_coordinator,
+    mock_devices,
+    entity_type,
+    description_type,
+    platform,
 ):
-    coordinator = MagicMock(last_update_success=True)
-    coordinator.device_errors = {}
-    device = SimpleNamespace(id=1, product=ProductId.HUB, available=True)
     entity = entity_type(
-        coordinator,
-        device,
-        description_type(key="example", command=lambda *_: "command"),
+        mock_coordinator,
+        mock_devices[0],
+        description_type(
+            key="example",
+            command=lambda *_: "command",
+            **({"options": ["saved"]} if platform == "select" else {}),
+        ),
     )
-    entity.async_get_last_state = AsyncMock(
-        return_value=State(f"{entity_type.__name__.lower()}.example", "saved")
+    entity.entity_id = f"{platform}.example"
+    mock_restore_cache(
+        hass,
+        [
+            State(
+                entity.entity_id,
+                "saved" if platform == "select" else "2026-12-01T00:00:00+00:00",
+                {"options": ["saved"], "saved_attribute": "must not restore"},
+            )
+        ],
     )
-    entity.async_on_remove = MagicMock()
-    with patch(
-        "custom_components.surepcha.entity.CoordinatorEntity.async_added_to_hass",
-        new=AsyncMock(),
-    ):
-        await entity.async_added_to_hass()
-    entity.async_get_last_state.assert_not_awaited()
+    await mock_entity_platform(platform).async_add_entities([entity])
+    assert entity.extra_state_attributes == {}
+    if platform == "select":
+        assert entity.current_option is None
+        assert hass.states.get(entity.entity_id).state == "unknown"
+    else:
+        assert hass.states.get(entity.entity_id).state == "2026-12-01T00:00:00+00:00"

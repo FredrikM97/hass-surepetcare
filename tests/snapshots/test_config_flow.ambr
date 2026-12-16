@@ -42,7 +42,7 @@
 # ---
 # name: test_options_flow_full
   FlowResultSnapshot({
-    'context': mappingproxy({
+    'context': dict({
     }),
     'data': dict({
       'devices': dict({
@@ -71,7 +71,6 @@
     'description': None,
     'description_placeholders': None,
     'flow_id': <ANY>,
-    'handler': None,
     'title': '',
     'type': <FlowResultType.CREATE_ENTRY: 'create_entry'>,
   })
@@ -88,12 +87,12 @@
     }),
     'domain': 'surepcha',
     'entry_id': <ANY>,
-    'minor_version': 1,
+    'minor_version': 6,
     'options': dict({
       'devices': dict({
         '1299453': dict({
-          'location_inside': 'Home',
-          'location_outside': 'Away',
+          'location_inside': 'Kitchen',
+          'location_outside': 'Garden',
           'name': 'DualScanConnect door',
           'product_id': <ProductId.DUAL_SCAN_CONNECT: 6>,
         }),

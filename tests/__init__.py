@@ -1,10 +1,9 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from homeassistant.core import HomeAssistant
+from pytest_homeassistant.common import MockConfigEntry, load_json_value_fixture
 from surepcio import Household, SurePetcareClient, TimelineEvent
 from surepcio.devices.device import DeviceBase, PetBase
-
-from .support import MockConfigEntry, load_json_value_fixture
 
 DEVICE_MOCKS = [
     "feeder_connect",

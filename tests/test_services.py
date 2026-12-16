@@ -1,12 +1,13 @@
 import logging
-from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import async_get as async_get_device_registry
+from pytest_homeassistant.common import MockConfigEntry
 from surepcio.devices.device import DeviceBase
 from surepcio.enums import (
     ModifyDeviceTag,
@@ -17,61 +18,50 @@ from surepcio.enums import (
 from syrupy.assertion import SnapshotAssertion
 
 from custom_components.surepcha.const import DOMAIN
+from custom_components.surepcha.coordinator import SurePetCareRuntimeData
 from custom_components.surepcha.services import async_set_control, get_coordinator
 
 from . import initialize_entry
-from .support import MockConfigEntry
 
 
 def test_get_coordinator_unknown_device(hass: HomeAssistant) -> None:
     """Reject a device that is not present in the registry."""
-    with (
-        patch(
-            "custom_components.surepcha.services.dr.async_get_device_and_config_entry_for_domain",
-            return_value=(None, None),
-        ),
-        pytest.raises(ValueError, match="No coordinator found"),
-    ):
+    with pytest.raises(ValueError, match="No coordinator found"):
         get_coordinator(hass, "unknown")
 
 
-def test_get_coordinator_non_integration_device(hass: HomeAssistant) -> None:
+def test_get_coordinator_non_integration_device(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, device_registry
+) -> None:
     """Reject a device without a SurePetCare identifier."""
-    device_entry = MagicMock(identifiers={("other", "device")})
-    config_entry = MagicMock(entry_id="entry")
-    with (
-        patch(
-            "custom_components.surepcha.services.dr.async_get_device_and_config_entry_for_domain",
-            return_value=(device_entry, config_entry),
-        ),
-        pytest.raises(ValueError, match="No coordinator found"),
-    ):
-        get_coordinator(hass, "device")
-
-
-def test_get_coordinator_without_matching_coordinator(hass: HomeAssistant) -> None:
-    """Reject a registered device with no matching loaded coordinator."""
-    device_entry = SimpleNamespace(identifiers={(DOMAIN, "device")})
-    config_entry = SimpleNamespace(entry_id="entry")
-    coordinator = SimpleNamespace(devices={"other": SimpleNamespace(id="other")})
-    unrelated_entry = SimpleNamespace(entry_id="unrelated", runtime_data=None)
-    loaded_entry = SimpleNamespace(
-        entry_id="entry",
-        runtime_data=SimpleNamespace(coordinator=coordinator),
+    mock_config_entry.add_to_hass(hass)
+    device = device_registry.async_get_or_create(
+        config_entry_id=mock_config_entry.entry_id,
+        identifiers={("other", "device")},
     )
-    with (
-        patch(
-            "custom_components.surepcha.services.dr.async_get_device_and_config_entry_for_domain",
-            return_value=(device_entry, config_entry),
-        ),
-        patch.object(
-            hass.config_entries,
-            "async_loaded_entries",
-            return_value=[unrelated_entry, loaded_entry],
-        ),
-        pytest.raises(ValueError, match="No coordinator found"),
-    ):
-        get_coordinator(hass, "device")
+    with pytest.raises(ValueError, match="No coordinator found"):
+        get_coordinator(hass, device.id)
+
+
+def test_get_coordinator_without_matching_coordinator(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_coordinator,
+    device_registry,
+) -> None:
+    """Reject a registered device with no matching loaded coordinator."""
+    unrelated_entry = MockConfigEntry(domain=DOMAIN, unique_id="unrelated", data={})
+    unrelated_entry.add_to_hass(hass)
+    unrelated_entry.mock_state(hass, ConfigEntryState.LOADED)
+    mock_config_entry.add_to_hass(hass)
+    mock_config_entry.runtime_data = SurePetCareRuntimeData(mock_coordinator)
+    mock_config_entry.mock_state(hass, ConfigEntryState.LOADED)
+    device = device_registry.async_get_or_create(
+        config_entry_id=mock_config_entry.entry_id,
+        identifiers={(DOMAIN, "missing")},
+    )
+    with pytest.raises(ValueError, match="No coordinator found"):
+        get_coordinator(hass, device.id)
 
 
 @pytest.mark.asyncio
@@ -80,9 +70,11 @@ async def test_set_control_service(hass: HomeAssistant) -> None:
     coordinator = MagicMock()
     device = MagicMock(spec=DeviceBase)
     coordinator.client.api = AsyncMock()
-    call = SimpleNamespace(
-        hass=hass,
-        data={"device_id": "device", "control": {"curfew": {"enabled": True}}},
+    call = ServiceCall(
+        hass,
+        DOMAIN,
+        "set_control",
+        {"device_id": "device", "control": {"curfew": {"enabled": True}}},
     )
     with patch(
         "custom_components.surepcha.services.get_coordinator",
@@ -95,8 +87,7 @@ async def test_set_control_service(hass: HomeAssistant) -> None:
 
 
 @patch("custom_components.surepcha.PLATFORMS", [Platform.SENSOR])
-@pytest.mark.usefixtures("enable_custom_integrations")
-@pytest.mark.usefixtures("entity_registry_enabled_default")
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 @pytest.mark.asyncio
 async def test_platform_setup_and_service_call(
     hass: HomeAssistant,
@@ -127,9 +118,7 @@ async def test_platform_setup_and_service_call(
 
 
 @patch("custom_components.surepcha.PLATFORMS", [Platform.SENSOR])
-@pytest.mark.usefixtures(
-    "enable_custom_integrations", "entity_registry_enabled_default"
-)
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 @pytest.mark.asyncio
 async def test_platform_setup_and_set_tag_service(
     hass,
@@ -182,9 +171,7 @@ async def test_platform_setup_and_set_tag_service(
 
 
 @patch("custom_components.surepcha.PLATFORMS", [Platform.SENSOR])
-@pytest.mark.usefixtures(
-    "enable_custom_integrations", "entity_registry_enabled_default"
-)
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 @pytest.mark.asyncio
 async def test_platform_setup_and_set_pet_access_mode_service(
     hass,
@@ -226,9 +213,7 @@ async def test_platform_setup_and_set_pet_access_mode_service(
 
 
 @patch("custom_components.surepcha.PLATFORMS", [Platform.SENSOR])
-@pytest.mark.usefixtures(
-    "enable_custom_integrations", "entity_registry_enabled_default"
-)
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 @pytest.mark.asyncio
 async def test_platform_setup_and_set_pet_position_service(
     hass,
@@ -263,9 +248,7 @@ async def test_platform_setup_and_set_pet_position_service(
 
 
 @patch("custom_components.surepcha.PLATFORMS", [Platform.SENSOR])
-@pytest.mark.usefixtures(
-    "enable_custom_integrations", "entity_registry_enabled_default"
-)
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 @pytest.mark.asyncio
 async def test_platform_setup_and_refresh_device_service(
     hass,

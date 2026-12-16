@@ -3,6 +3,11 @@
 from unittest.mock import AsyncMock, MagicMock, call
 
 import pytest
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    async_capture_events,
+    load_json_value_fixture,
+)
 from surepcio import Household, SurePetcareClient
 from surepcio.devices.pet import Pet
 from surepcio.enums import FlapLocking, TimelineEventType
@@ -15,8 +20,6 @@ from custom_components.surepcha.const import (
 from custom_components.surepcha.coordinator import (
     SurePetCareCoordinator,
 )
-
-from .support import MockConfigEntry, async_capture_events, load_json_value_fixture
 
 
 def _load_scenario(name: str) -> list[TimelineEvent]:
@@ -36,25 +39,20 @@ def timeline_events() -> list[TimelineEvent]:
 
 
 @pytest.fixture
-async def timeline_coordinator(hass) -> SurePetCareCoordinator:
-    """Return a timeline coordinator with a mocked client/household/entry."""
+async def timeline_coordinator(hass, mock_config_entry) -> SurePetCareCoordinator:
+    """Return a timeline coordinator with a mocked API client."""
     client = MagicMock()
     client.api = AsyncMock()
-    household = MagicMock()
-    household.id = 7777
-    entry = MagicMock()
-    entry.options = {}
-    coordinator = SurePetCareCoordinator(hass, entry, client, household, [])
+    household = Household({"id": 7777})
+    coordinator = SurePetCareCoordinator(hass, mock_config_entry, client, household, [])
     await coordinator._async_setup()
     return coordinator
 
 
-def test_coordinator_starts_with_polling_disabled(hass) -> None:
+def test_coordinator_starts_with_polling_disabled(hass, mock_config_entry) -> None:
     """Entity restoration must complete before setup enables interval polling."""
-    entry = MagicMock()
-    entry.options = {}
     coordinator = SurePetCareCoordinator(
-        hass, entry, MagicMock(), MagicMock(id=7777), []
+        hass, mock_config_entry, MagicMock(), Household({"id": 7777}), []
     )
     assert coordinator.update_interval is None
 

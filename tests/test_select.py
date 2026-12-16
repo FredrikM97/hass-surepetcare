@@ -6,6 +6,7 @@ import pytest
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
 from surepcio.enums import FlapLocking, ModifyDeviceTag, ProductId, Tare
 from syrupy.assertion import SnapshotAssertion
 
@@ -17,7 +18,6 @@ from custom_components.surepcha.select import (
 )
 
 from . import initialize_entry
-from .support import MockConfigEntry, snapshot_platform
 
 
 def test_native_select_options_and_dynamic_api_options_are_distinct(snapshot):
@@ -86,8 +86,7 @@ def test_select_command_prepares_api_choice_and_rejects_unavailable_choice(snaps
 
 
 @patch("custom_components.surepcha.PLATFORMS", [Platform.SELECT])
-@pytest.mark.usefixtures("enable_custom_integrations")
-@pytest.mark.usefixtures("entity_registry_enabled_default")
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_tare_select_tracks_reported_value_and_explicit_unknown(
     hass, mock_client, mock_config_entry, entity_registry, mock_devices, mock_pets
 ):
@@ -114,8 +113,7 @@ async def test_tare_select_tracks_reported_value_and_explicit_unknown(
 
 
 @patch("custom_components.surepcha.PLATFORMS", [Platform.SELECT])
-@pytest.mark.usefixtures("enable_custom_integrations")
-@pytest.mark.usefixtures("entity_registry_enabled_default")
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 @pytest.mark.asyncio
 async def test_platform_setup_and_discovery(
     hass: HomeAssistant,
@@ -133,8 +131,7 @@ async def test_platform_setup_and_discovery(
 
 
 @patch("custom_components.surepcha.PLATFORMS", [Platform.SELECT])
-@pytest.mark.usefixtures("enable_custom_integrations")
-@pytest.mark.usefixtures("entity_registry_enabled_default")
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 @pytest.mark.asyncio
 async def test_platform_setup_and_discovery_missing_entities(
     hass: HomeAssistant,
@@ -154,8 +151,7 @@ async def test_platform_setup_and_discovery_missing_entities(
 
 
 @patch("custom_components.surepcha.PLATFORMS", [Platform.SELECT])
-@pytest.mark.usefixtures("enable_custom_integrations")
-@pytest.mark.usefixtures("entity_registry_enabled_default")
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 @pytest.mark.asyncio
 async def test_select_set_option_and_snapshot(
     hass: HomeAssistant,
