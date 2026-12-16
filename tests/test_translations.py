@@ -1,5 +1,13 @@
 import json
 from pathlib import Path
+from string import Formatter
+
+import yaml
+
+
+# Home Assistant uses English for these categories in locales that have not
+# translated them yet. German is expected to cover all integration strings.
+OPTIONAL_CATEGORIES = {"services", "exceptions"}
 
 
 def flatten_keys(data, prefix=""):
@@ -43,12 +51,25 @@ def test_translation_files_exist():
     )
 
 
-def test_translation_key_consistency(translation_file):
+def _load_translation_pair(translation_file):
     translations_dir = Path("custom_components/surepcha/translations")
     with open(translations_dir / "en.json", encoding="utf-8") as f:
         en_data = json.load(f)
     with open(translation_file, encoding="utf-8") as f:
         other_data = json.load(f)
+
+    if translation_file.name != "de.json":
+        en_data = {
+            key: value
+            for key, value in en_data.items()
+            if key not in OPTIONAL_CATEGORIES or key in other_data
+        }
+
+    return en_data, other_data
+
+
+def test_translation_key_consistency(translation_file):
+    en_data, other_data = _load_translation_pair(translation_file)
 
     en_keys = flatten_keys(en_data)
     other_keys = flatten_keys(other_data)
@@ -78,11 +99,7 @@ def test_translation_key_consistency(translation_file):
 
 
 def test_translation_key_order_strict(translation_file):
-    translations_dir = Path("custom_components/surepcha/translations")
-    with open(translations_dir / "en.json", encoding="utf-8") as f:
-        en_data = json.load(f)
-    with open(translation_file, encoding="utf-8") as f:
-        other_data = json.load(f)
+    en_data, other_data = _load_translation_pair(translation_file)
 
     mismatches = get_key_order(en_data, other_data)
     if mismatches:
@@ -95,3 +112,46 @@ def test_translation_key_order_strict(translation_file):
             "\nTo fix: Run scripts/reorder_translations.py to automatically reorder the keys in this file."
         )
         assert False, "\n".join(msg)
+
+
+def test_action_translation_coverage() -> None:
+    """Check that Home Assistant can label every action and field in both locales."""
+    integration_dir = Path("custom_components/surepcha")
+    definitions = yaml.safe_load(
+        (integration_dir / "services.yaml").read_text(encoding="utf-8")
+    )
+
+    for language in ("en", "de"):
+        translations = json.loads(
+            (integration_dir / "translations" / f"{language}.json").read_text(
+                encoding="utf-8"
+            )
+        )["services"]
+        assert translations.keys() == definitions.keys()
+        for service, definition in definitions.items():
+            translation = translations[service]
+            assert translation["name"]
+            assert translation["description"]
+            assert translation["fields"].keys() == definition["fields"].keys()
+            for field in translation["fields"].values():
+                assert field["name"]
+                assert field["description"]
+
+
+def test_german_placeholder_consistency() -> None:
+    """Check that German labels preserve the placeholders supplied by Home Assistant."""
+    directory = Path("custom_components/surepcha/translations")
+    english = json.loads((directory / "en.json").read_text(encoding="utf-8"))
+    german = json.loads((directory / "de.json").read_text(encoding="utf-8"))
+
+    def placeholders(data, prefix=""):
+        for key, value in data.items():
+            path = f"{prefix}.{key}" if prefix else key
+            if isinstance(value, dict):
+                yield from placeholders(value, path)
+            else:
+                yield path, {
+                    field for _, field, _, _ in Formatter().parse(value) if field
+                }
+
+    assert dict(placeholders(english)) == dict(placeholders(german))

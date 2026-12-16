@@ -5,6 +5,7 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import async_get as async_get_device_registry
 from pytest_homeassistant.common import MockConfigEntry
@@ -26,8 +27,12 @@ from . import initialize_entry
 
 def test_get_coordinator_unknown_device(hass: HomeAssistant) -> None:
     """Reject a device that is not present in the registry."""
-    with pytest.raises(ValueError, match="No coordinator found"):
+    with pytest.raises(ServiceValidationError) as err:
         get_coordinator(hass, "unknown")
+
+    assert err.value.translation_domain == DOMAIN
+    assert err.value.translation_key == "device_unavailable"
+    assert err.value.translation_placeholders == {"device_id": "unknown"}
 
 
 def test_get_coordinator_non_integration_device(
@@ -39,8 +44,12 @@ def test_get_coordinator_non_integration_device(
         config_entry_id=mock_config_entry.entry_id,
         identifiers={("other", "device")},
     )
-    with pytest.raises(ValueError, match="No coordinator found"):
+    with pytest.raises(ServiceValidationError) as err:
         get_coordinator(hass, device.id)
+
+    assert err.value.translation_domain == DOMAIN
+    assert err.value.translation_key == "device_unavailable"
+    assert err.value.translation_placeholders == {"device_id": device.id}
 
 
 def test_get_coordinator_without_matching_coordinator(
@@ -60,8 +69,12 @@ def test_get_coordinator_without_matching_coordinator(
         config_entry_id=mock_config_entry.entry_id,
         identifiers={(DOMAIN, "missing")},
     )
-    with pytest.raises(ValueError, match="No coordinator found"):
+    with pytest.raises(ServiceValidationError) as err:
         get_coordinator(hass, device.id)
+
+    assert err.value.translation_domain == DOMAIN
+    assert err.value.translation_key == "device_unavailable"
+    assert err.value.translation_placeholders == {"device_id": device.id}
 
 
 @pytest.mark.asyncio
