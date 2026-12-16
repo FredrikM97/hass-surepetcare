@@ -42,8 +42,11 @@
       "rssi": {
         "name": "RSSI"
       },
-      "bowl_weight": {
-        "name": "Poids de la gamelle {bowl}"
+      "bowl_0_weight": {
+        "name": "Poids de la gamelle 1"
+      },
+      "bowl_1_weight": {
+        "name": "Poids de la gamelle 2"
       },
       "fill_percent": {
         "name": "Pourcentage de remplissage"
@@ -51,11 +54,11 @@
       "weight_capacity": {
         "name": "Limite de poids totale",
         "state_attributes": {
-          "bowl_0_target": {
-            "name": "Gamelle 0 — poids cible"
+          "bowls_0_target": {
+            "name": "Poids cible de la gamelle 1"
           },
-          "bowl_1_target": {
-            "name": "Gamelle 1 — poids cible"
+          "bowls_1_target": {
+            "name": "Poids cible de la gamelle 2"
           }
         }
       },
@@ -123,8 +126,11 @@
       }
     },
     "number": {
-      "target_weight": {
-        "name": "Poids cible de la gamelle {bowl}"
+      "bowl_0_target_weight": {
+        "name": "Poids cible de la gamelle 1"
+      },
+      "bowl_1_target_weight": {
+        "name": "Poids cible de la gamelle 2"
       }
     },
     "select": {
@@ -251,7 +257,8 @@
       "already_configured": "Ce compte est déjà configuré.",
       "auth_failed": "Échec de l’authentification. Vérifiez vos identifiants et reconfigurez l’intégration.",
       "reauth_successful": "Réauthentification réussie.",
-      "entities_reconfigured": "Les entités Sure Petcare ont été reconfigurées."
+      "entities_reconfigured": "Les entités Sure Petcare ont été reconfigurées.",
+      "reconfigure_entry_not_found": "La configuration Sure Petcare est introuvable."
     }
   },
   "options": {
@@ -286,8 +293,8 @@
         }
       },
       "devices": {
-        "title": "Choisir un appareil",
-        "description": "Sélectionnez l’appareil à configurer."
+        "title": "Paramètres des appareils",
+        "description": "Déplie un appareil pour définir les zones intérieure et extérieure."
       },
       "configure_device": {
         "title": "Configurer {device_name}",

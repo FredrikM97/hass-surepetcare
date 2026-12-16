@@ -42,8 +42,11 @@
       "rssi": {
         "name": "RSSI"
       },
-      "bowl_weight": {
-        "name": "Skål {bowl} vikt"
+      "bowl_0_weight": {
+        "name": "Skål 1 vikt"
+      },
+      "bowl_1_weight": {
+        "name": "Skål 2 vikt"
       },
       "fill_percent": {
         "name": "Fyllnadsprocent"
@@ -51,11 +54,11 @@
       "weight_capacity": {
         "name": "Total viktgräns",
         "state_attributes": {
-          "bowl_0_target": {
-            "name": "Skål 0 - Målvikt"
+          "bowls_0_target": {
+            "name": "Målvikt för skål 1"
           },
-          "bowl_1_target": {
-            "name": "Skål 1 - Målvikt"
+          "bowls_1_target": {
+            "name": "Målvikt för skål 2"
           }
         }
       },
@@ -123,8 +126,11 @@
       }
     },
     "number": {
-      "target_weight": {
-        "name": "Målvikt Skål {bowl}"
+      "bowl_0_target_weight": {
+        "name": "Målvikt Skål 1"
+      },
+      "bowl_1_target_weight": {
+        "name": "Målvikt Skål 2"
       }
     },
     "select": {
@@ -251,7 +257,8 @@
       "already_configured": "Detta konto är redan konfigurerat.",
       "auth_failed": "Autentisering misslyckades. Kontrollera dina uppgifter och konfigurera om integrationen.",
       "reauth_successful": "Autentisering lyckades.",
-      "entities_reconfigured": "Sure Petcare-enheter har konfigurerats om."
+      "entities_reconfigured": "Sure Petcare-enheter har konfigurerats om.",
+      "reconfigure_entry_not_found": "Konfigurationen för Sure Petcare kunde inte hittas."
     }
   },
   "options": {
@@ -286,8 +293,8 @@
         }
       },
       "devices": {
-        "title": "Välj enhet",
-        "description": "Välj den enhet du vill konfigurera."
+        "title": "Enhetsinställningar",
+        "description": "Expandera en enhet för att ange områdena inomhus och utomhus."
       },
       "configure_device": {
         "title": "Konfigurera {device_name}",

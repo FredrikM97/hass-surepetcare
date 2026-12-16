@@ -42,8 +42,11 @@
       "rssi": {
         "name": "RSSI"
       },
-      "bowl_weight": {
-        "name": "Bowl {bowl} Weight"
+      "bowl_0_weight": {
+        "name": "Bowl One Weight"
+      },
+      "bowl_1_weight": {
+        "name": "Bowl Two Weight"
       },
       "fill_percent": {
         "name": "Fill Percent"
@@ -51,11 +54,11 @@
       "weight_capacity": {
         "name": "Total Weight Limit",
         "state_attributes": {
-          "bowl_0_target": {
-            "name": "Bowl 0 - Target Weight"
+          "bowls_0_target": {
+            "name": "Bowl 1 target weight"
           },
-          "bowl_1_target": {
-            "name": "Bowl 1 - Target Weight"
+          "bowls_1_target": {
+            "name": "Bowl 2 target weight"
           }
         }
       },
@@ -123,8 +126,11 @@
       }
     },
     "number": {
-      "target_weight": {
-        "name": "Target weight Bowl {bowl}"
+      "bowl_0_target_weight": {
+        "name": "Target weight Bowl One"
+      },
+      "bowl_1_target_weight": {
+        "name": "Target weight Bowl Two"
       }
     },
     "select": {
@@ -251,7 +257,8 @@
       "already_configured": "This account is already configured.",
       "auth_failed": "Authentication failed. Please check your credentials and reconfigure the integration.",
       "reauth_successful": "Reauthentication successful.",
-      "entities_reconfigured": "Sure Petcare entities have been reconfigured."
+      "entities_reconfigured": "Sure Petcare entities have been reconfigured.",
+      "reconfigure_entry_not_found": "The Sure Petcare configuration entry could not be found."
     }
   },
   "options": {
@@ -286,8 +293,8 @@
         }
       },
       "devices": {
-        "title": "Choose device",
-        "description": "Select the device you want to configure."
+        "title": "Device settings",
+        "description": "Expand a device to set its inside and outside areas."
       },
       "configure_device": {
         "title": "Configure {device_name}",
@@ -298,6 +305,112 @@
           "location_outside": "Outside location"
         }
       }
+    }
+  },
+  "services": {
+    "set_debug_logging": {
+      "name": "Set log level",
+      "description": "Changes the log level for the Sure Petcare integration and its library.",
+      "fields": {
+        "level": {
+          "name": "Log level",
+          "description": "Select the minimum severity to log."
+        }
+      }
+    },
+    "set_control": {
+      "name": "Change device settings",
+      "description": "Updates one or more advanced settings, such as the training mode, lid settings or bowl configuration.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "Select the device to configure."
+        },
+        "control": {
+          "name": "Settings",
+          "description": "Enter the settings to change as key-value pairs."
+        }
+      }
+    },
+    "set_tag": {
+      "name": "Change device assignment",
+      "description": "Assigns a pet to a device or removes the assignment using its microchip or collar tag.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "Select the device to assign to the pet."
+        },
+        "pet_id": {
+          "name": "Pet",
+          "description": "Select the pet whose assignment to change."
+        },
+        "action": {
+          "name": "Assignment",
+          "description": "Choose ADD to assign the device or REMOVE to remove the assignment."
+        }
+      }
+    },
+    "set_pet_access_mode": {
+      "name": "Set pet access mode",
+      "description": "Changes a pet's access profile on the selected device.",
+      "fields": {
+        "pet_id": {
+          "name": "Pet",
+          "description": "Select the pet whose access you want to change."
+        },
+        "device_id": {
+          "name": "Device",
+          "description": "Select the device whose access you want to change."
+        },
+        "profile": {
+          "name": "Access profile",
+          "description": "Choose NO_RESTRICTION for unrestricted access or INDOOR_ONLY to keep the pet indoors."
+        }
+      }
+    },
+    "set_pet_position": {
+      "name": "Set pet location",
+      "description": "Manually marks a pet as being inside or outside.",
+      "fields": {
+        "pet_id": {
+          "name": "Pet",
+          "description": "Select the pet whose location you want to set."
+        },
+        "action": {
+          "name": "Location",
+          "description": "Choose INSIDE or OUTSIDE."
+        }
+      }
+    },
+    "refresh_device": {
+      "name": "Refresh pet or device",
+      "description": "Fetches the latest information for a pet or device.",
+      "fields": {
+        "device_id": {
+          "name": "Pet or device",
+          "description": "Select what you want to refresh."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "control_requires_device": {
+      "message": "Choose a Sure Petcare device to change its settings."
+    },
+    "assignment_requires_device_and_pet": {
+      "message": "Choose a Sure Petcare device and a pet to change their assignment."
+    },
+    "pet_tag_missing": {
+      "message": "Pet {pet_id} has no valid microchip or collar tag."
+    },
+    "access_requires_pet": {
+      "message": "Choose a pet to change its access profile."
+    },
+    "position_requires_pet": {
+      "message": "Choose a pet to set its location."
+    },
+    "device_unavailable": {
+      "message": "Sure Petcare device or pet {device_id} is unavailable."
     }
   }
 }

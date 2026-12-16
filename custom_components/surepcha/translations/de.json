@@ -2,7 +2,7 @@
   "entity": {
     "button": {
       "pairing_mode": {
-        "name": "Pairing-Modus"
+        "name": "Kopplungsmodus starten"
       }
     },
     "binary_sensor": {
@@ -14,17 +14,17 @@
         }
       },
       "learn_mode": {
-        "name": "Lernmodus",
+        "name": "Anlernmodus",
         "state": {
-          "on": "An",
-          "off": "Aus"
+          "on": "Aktiv",
+          "off": "Inaktiv"
         }
       },
       "curfew_active": {
-        "name": "Ausgangssperre aktiv",
+        "name": "Sperrzeit",
         "state": {
-          "on": "An",
-          "off": "Aus"
+          "on": "Aktiv",
+          "off": "Inaktiv"
         }
       },
       "presence": {
@@ -37,33 +37,36 @@
     },
     "sensor": {
       "entity_information": {
-        "name": "Entitätsinformationen"
+        "name": "Informationen"
       },
       "rssi": {
         "name": "RSSI"
       },
-      "bowl_weight": {
-        "name": "Gewicht Napf {bowl}"
+      "bowl_0_weight": {
+        "name": "Gewicht von Napf 1"
+      },
+      "bowl_1_weight": {
+        "name": "Gewicht von Napf 2"
       },
       "fill_percent": {
-        "name": "Füllstand in Prozent"
+        "name": "Füllstand"
       },
       "weight_capacity": {
-        "name": "Gesamte Gewichtsgrenze",
+        "name": "Gesamtzielgewicht",
         "state_attributes": {
-          "bowl_0_target": {
-            "name": "Napf 0 - Zielgewicht"
+          "bowls_0_target": {
+            "name": "Zielgewicht für Napf 1"
           },
-          "bowl_1_target": {
-            "name": "Napf 1 - Zielgewicht"
+          "bowls_1_target": {
+            "name": "Zielgewicht für Napf 2"
           }
         }
       },
       "bowl_volume": {
-        "name": "Schüsselvolumen"
+        "name": "Wassermenge im Napf"
       },
       "feeding": {
-        "name": "Fütterung",
+        "name": "Gefressene Futtermenge",
         "state_attributes": {
           "device_id": {
             "name": "Geräte-ID"
@@ -72,21 +75,21 @@
             "name": "ID"
           },
           "at": {
-            "name": "Um"
+            "name": "Zeitpunkt"
           },
           "tag_id": {
-            "name": "Tag-ID"
+            "name": "Transponder-ID"
           },
           "change_0": {
-            "name": "Schüssel Eins wechseln"
+            "name": "Gewichtsänderung in Napf 1"
           },
           "change_1": {
-            "name": "Schüssel Zwei wechseln"
+            "name": "Gewichtsänderung in Napf 2"
           }
         }
       },
       "drinking": {
-        "name": "Trinken",
+        "name": "Getrunkene Wassermenge",
         "state_attributes": {
           "device_id": {
             "name": "Geräte-ID"
@@ -95,21 +98,21 @@
             "name": "ID"
           },
           "at": {
-            "name": "Um"
+            "name": "Zeitpunkt"
           },
           "tag_id": {
-            "name": "Tag-ID"
+            "name": "Transponder-ID"
           },
           "change_0": {
-            "name": "Schüssel Eins wechseln"
+            "name": "Änderung der Wassermenge in Napf 1"
           },
           "change_1": {
-            "name": "Schüssel Zwei wechseln"
+            "name": "Änderung der Wassermenge in Napf 2"
           }
         }
       },
       "position": {
-        "name": "Position",
+        "name": "Aufenthaltsort",
         "state": {
           "inside": "Drinnen",
           "outside": "Draußen"
@@ -123,31 +126,34 @@
       }
     },
     "number": {
-      "target_weight": {
-        "name": "Zielgewicht Napf {bowl}"
+      "bowl_0_target_weight": {
+        "name": "Zielgewicht von Napf 1"
+      },
+      "bowl_1_target_weight": {
+        "name": "Zielgewicht von Napf 2"
       }
     },
     "select": {
       "led_mode": {
-        "name": "LED-Modus",
+        "name": "LED-Helligkeit",
         "state": {
           "none": "Aus",
-          "weak": "Schwach",
-          "strong": "Stark"
+          "weak": "Gedimmt",
+          "strong": "Hell"
         }
       },
       "lid": {
-        "name": "Verzögerung Deckel schließen",
+        "name": "Schließverzögerung des Deckels",
         "state": {
-          "faster": "Schnell",
+          "faster": "Kurz",
           "normal": "Normal",
-          "slower": "Langsam"
+          "slower": "Lang"
         }
       },
       "training_mode": {
         "name": "Trainingsmodus",
         "state": {
-          "disabled": "Ausgeschaltet",
+          "disabled": "Aus",
           "step_1": "Schritt 1",
           "step_2": "Schritt 2",
           "step_3": "Schritt 3",
@@ -155,45 +161,45 @@
         }
       },
       "bowls_type": {
-        "name": "Typ der Futternäpfe",
+        "name": "Futternapf-Konfiguration",
         "state": {
-          "large_wet": "Groß (Nass)",
-          "large_dry": "Groß (Trocken)",
-          "two_small_wet_wet": "Zwei klein (Nass/Nass)",
-          "two_small_dry_wet": "Zwei klein (Trocken/Nass)",
-          "two_small_wet_dry": "Zwei klein (Nass/Trocken)",
-          "two_small_dry_dry": "Zwei klein (Trocken/Trocken)"
+          "large_wet": "Großer Napf · Nassfutter",
+          "large_dry": "Großer Napf · Trockenfutter",
+          "two_small_wet_wet": "Zwei kleine Näpfe · Nassfutter / Nassfutter",
+          "two_small_dry_wet": "Zwei kleine Näpfe · Trockenfutter / Nassfutter",
+          "two_small_wet_dry": "Zwei kleine Näpfe · Nassfutter / Trockenfutter",
+          "two_small_dry_dry": "Zwei kleine Näpfe · Trockenfutter / Trockenfutter"
         }
       },
       "tare": {
-        "name": "Gewicht des Napfes zurücksetzen",
+        "name": "Napfwaage auf null setzen (bei geöffnetem Deckel)",
         "state": {
-          "reset_large": "Große zurücksetzen",
-          "reset_left": "Linke zurücksetzen",
-          "reset_right": "Rechte zurücksetzen",
-          "reset_both": "Beide zurücksetzen"
+          "reset_large": "Großen Napf tarieren",
+          "reset_left": "Linken Napf tarieren",
+          "reset_right": "Rechten Napf tarieren",
+          "reset_both": "Beide Näpfe tarieren"
         }
       },
       "locking": {
         "name": "Sperrmodus",
         "state": {
-          "locked": "Gesperrt",
-          "unlocked": "Entsperrt",
+          "locked": "In beide Richtungen gesperrt",
+          "unlocked": "In beide Richtungen offen",
           "allow_in": "Nur hinein",
           "allow_out": "Nur hinaus",
-          "curfew_mode": "Udgangsforbud"
+          "curfew_mode": "Nach Zeitplan"
         }
       },
       "add_assigned_device": {
-        "name": "Zugeordnetes Gerät hinzufügen"
+        "name": "Gerät zuordnen"
       },
       "remove_assigned_device": {
-        "name": "Zugeordnetes Gerät entfernen"
+        "name": "Gerätezuordnung entfernen"
       }
     },
     "switch": {
       "position": {
-        "name": "Position",
+        "name": "Aufenthaltsort",
         "state": {
           "inside": "Drinnen",
           "outside": "Draußen"
@@ -207,12 +213,12 @@
         }
       },
       "curfew_enabled": {
-        "name": "Ausgehverbot aktiv"
+        "name": "Sperrzeiten aktivieren"
       }
     },
     "lock": {
       "locking": {
-        "name": "Sperren",
+        "name": "Klappensperre",
         "state": {
           "locked": "Gesperrt",
           "unlocked": "Entsperrt"
@@ -224,80 +230,187 @@
     "step": {
       "user": {
         "title": "Sure Petcare",
-        "description": "Melde dich mit deinem Sure Petcare Konto an.",
+        "description": "Melde dich mit deinem Sure Petcare-Konto an.",
         "data": {
-          "email": "E-Mail",
+          "email": "E-Mail-Adresse",
           "password": "Passwort"
         }
       },
       "reauth_confirm": {
-        "title": "Sure Petcare erneut authentifizieren",
+        "title": "Erneut bei Sure Petcare anmelden",
         "description": "Deine Sitzung ist abgelaufen. Melde dich mit dem Konto an, das Zugriff auf diesen Haushalt hat.",
         "data": {
-          "email": "E-Mail",
+          "email": "E-Mail-Adresse",
           "password": "Passwort"
         }
       }
     },
     "error": {
-      "invalid_auth": "Authentifizierung fehlgeschlagen. Bitte überprüfe deine Zugangsdaten.",
-      "unknown": "Unbekannter Fehler ist aufgetreten.",
-      "auth_failed": "Authentifizierung fehlgeschlagen. Bitte überprüfe deine Zugangsdaten.",
-      "cannot_connect": "Verbindung zu Sure Petcare nicht möglich. Bitte versuche es erneut.",
-      "wrong_account": "Dieses Konto hat keinen Zugriff auf den konfigurierten Haushalt.",
-      "no_devices_or_pet_found": "Keine Geräte oder Haustiere in deinem Konto gefunden."
+      "invalid_auth": "Anmeldung fehlgeschlagen. Prüfe deine E-Mail-Adresse und dein Passwort.",
+      "unknown": "Ein unbekannter Fehler ist aufgetreten.",
+      "auth_failed": "Anmeldung fehlgeschlagen. Prüfe deine E-Mail-Adresse und dein Passwort.",
+      "cannot_connect": "Sure Petcare ist derzeit nicht erreichbar. Versuche es erneut.",
+      "wrong_account": "Dieses Konto hat keinen Zugriff auf den eingerichteten Haushalt.",
+      "no_devices_or_pet_found": "In deinem Konto wurden keine Geräte oder Haustiere gefunden."
     },
     "abort": {
-      "already_configured": "Dieses Konto wurde bereits konfiguriert.",
-      "auth_failed": "Authentifizierung fehlgeschlagen. Bitte überprüfe deine Zugangsdaten und konfiguriere die Integration neu.",
-      "reauth_successful": "Erneute Authentifizierung erfolgreich.",
-      "entities_reconfigured": "Sure Petcare Entitäten wurden neu konfiguriert."
+      "already_configured": "Dieser Haushalt ist bereits eingerichtet.",
+      "auth_failed": "Anmeldung fehlgeschlagen. Prüfe deine Zugangsdaten und richte die Verbindung erneut ein.",
+      "reauth_successful": "Die Anmeldung wurde erneuert.",
+      "entities_reconfigured": "Die Sure Petcare-Entitäten wurden neu eingerichtet.",
+      "reconfigure_entry_not_found": "Der Sure Petcare-Konfigurationseintrag wurde nicht gefunden."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Sure Petcare Optionen",
-        "description": "Wähle, ob du manuelle Standortnamen oder gerätespezifische Überschreibungen konfigurieren möchtest.",
+        "title": "Sure Petcare-Einstellungen",
+        "description": "Lege das Abrufintervall fest oder passe die Ortsnamen an.",
         "menu_options": {
-          "manual_properties": "Manuelle Eigenschaften",
-          "timeline": "Haushaltsaktualisierungen",
-          "devices": "Geräte"
+          "manual_properties": "Ortsnamen bei manueller Änderung",
+          "timeline": "Abrufintervall",
+          "devices": "Geräteeinstellungen"
         },
         "menu_option_descriptions": {
-          "manual_properties": "Lege die Ersatznamen fest, die für manuell aktualisierte Haustierpositionen verwendet werden.",
-          "timeline": "Lege fest, wie oft Geräte und Zeitachsen-Ereignisse gemeinsam aktualisiert werden.",
-          "devices": "Wähle ein Gerät und konfiguriere dessen Überschreibungen."
+          "manual_properties": "Lege fest, welche Ortsnamen bei einer manuellen Änderung des Aufenthaltsorts angezeigt werden.",
+          "timeline": "Lege fest, wie oft Home Assistant bei Sure Petcare nach neuen Ereignissen fragt.",
+          "devices": "Passe die Ortsnamen an den einzelnen Katzenklappen an."
         }
       },
       "manual_properties": {
-        "title": "Manuelle Eigenschaften",
-        "description": "Lege die Ersatznamen fest, die für manuell aktualisierte Haustierpositionen verwendet werden.",
+        "title": "Ortsnamen bei manueller Änderung",
+        "description": "Wähle die Bereiche, die Home Assistant bei einer manuellen Änderung des Aufenthaltsorts für „Drinnen“ und „Draußen“ anzeigen soll.",
         "data": {
-          "location_inside": "Standort drinnen",
-          "location_outside": "Standort draußen"
+          "location_inside": "Bereich für „Drinnen“",
+          "location_outside": "Bereich für „Draußen“"
         }
       },
       "timeline": {
-        "title": "Haushaltsaktualisierungen",
-        "description": "Gemeinsames Aktualisierungsintervall für Geräte und Zeitachsen-Ereignisse. Kürzere Intervalle bedeuten häufigere Anfragen. Standard: 300 Sekunden. Bereich: 5–86.400 Sekunden.",
+        "title": "Abrufintervall",
+        "description": "Home Assistant fragt standardmäßig alle 300 Sekunden nach neuen Ereignissen. Zulässig sind 5 bis 86.400 Sekunden. Ein kürzeres Intervall führt zu mehr Anfragen an Sure Petcare.",
         "data": {
-          "timeline_polling_speed": "Aktualisierungsintervall des Haushalts (Sekunden)"
+          "timeline_polling_speed": "Abrufintervall (Sekunden)"
         }
       },
       "devices": {
-        "title": "Gerät wählen",
-        "description": "Wähle das Gerät aus, das du konfigurieren möchtest."
+        "title": "Geräteeinstellungen",
+        "description": "Klappe ein Gerät auf, um die Bereiche für „Drinnen“ und „Draußen“ festzulegen."
       },
       "configure_device": {
-        "title": "Konfiguriere {device_name}",
-        "description": "Konfiguriere die Standortnamen des Geräts. Das Intervall wird unter Haushaltsaktualisierungen eingestellt.",
+        "title": "{device_name} konfigurieren",
+        "description": "Wähle die Bereiche, die für diese Klappe angezeigt werden.",
         "data": {
-          "location": "Standort",
-          "location_inside": "Standort drinnen",
-          "location_outside": "Standort draußen"
+          "location": "Aufenthaltsort",
+          "location_inside": "Bereich für „Drinnen“",
+          "location_outside": "Bereich für „Draußen“"
         }
       }
+    }
+  },
+  "services": {
+    "set_debug_logging": {
+      "name": "Protokollstufe festlegen",
+      "description": "Ändert die Protokollstufe für die Sure Petcare-Integration und ihre Bibliothek.",
+      "fields": {
+        "level": {
+          "name": "Protokollstufe",
+          "description": "Wähle aus, ab welcher Stufe Meldungen protokolliert werden."
+        }
+      }
+    },
+    "set_control": {
+      "name": "Geräteeinstellungen ändern",
+      "description": "Ändert erweiterte Einstellungen wie den Trainingsmodus, die Deckeleinstellungen oder die Futternapf-Konfiguration.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät",
+          "description": "Wähle das Gerät, das du konfigurieren möchtest."
+        },
+        "control": {
+          "name": "Einstellungen",
+          "description": "Gib die Einstellungen, die du ändern möchtest, als Schlüssel-Wert-Paare ein."
+        }
+      }
+    },
+    "set_tag": {
+      "name": "Gerätezuordnung ändern",
+      "description": "Ordnet einem Haustier ein Gerät zu oder hebt die Zuordnung auf. Dazu wird der Mikrochip oder Halsbandanhänger des Tiers verwendet.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät",
+          "description": "Wähle das Gerät für die Zuordnung."
+        },
+        "pet_id": {
+          "name": "Haustier",
+          "description": "Wähle das Haustier für die Zuordnung."
+        },
+        "action": {
+          "name": "Zuordnung",
+          "description": "Wähle ADD zum Zuordnen oder REMOVE zum Entfernen der Zuordnung."
+        }
+      }
+    },
+    "set_pet_access_mode": {
+      "name": "Zugang für Haustier einstellen",
+      "description": "Ändert, welchen Zugang ein Haustier am ausgewählten Gerät hat.",
+      "fields": {
+        "pet_id": {
+          "name": "Haustier",
+          "description": "Wähle das Haustier, dessen Zugang du ändern möchtest."
+        },
+        "device_id": {
+          "name": "Gerät",
+          "description": "Wähle das Gerät, an dem du den Zugang ändern möchtest."
+        },
+        "profile": {
+          "name": "Zugangsprofil",
+          "description": "Wähle NO_RESTRICTION für uneingeschränkten Zugang oder INDOOR_ONLY, damit das Haustier drinnen bleibt."
+        }
+      }
+    },
+    "set_pet_position": {
+      "name": "Aufenthaltsort des Haustiers setzen",
+      "description": "Legt manuell fest, ob ein Haustier drinnen oder draußen ist.",
+      "fields": {
+        "pet_id": {
+          "name": "Haustier",
+          "description": "Wähle das Haustier, dessen Aufenthaltsort du setzen möchtest."
+        },
+        "action": {
+          "name": "Aufenthaltsort",
+          "description": "Wähle INSIDE für drinnen oder OUTSIDE für draußen."
+        }
+      }
+    },
+    "refresh_device": {
+      "name": "Haustier oder Gerät aktualisieren",
+      "description": "Ruft die neuesten Informationen zu einem Haustier oder Gerät ab.",
+      "fields": {
+        "device_id": {
+          "name": "Haustier oder Gerät",
+          "description": "Wähle aus, wessen Informationen aktualisiert werden sollen."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "control_requires_device": {
+      "message": "Wähle ein Sure Petcare-Gerät, um seine Einstellungen zu ändern."
+    },
+    "assignment_requires_device_and_pet": {
+      "message": "Wähle ein Sure Petcare-Gerät und ein Haustier, um die Zuordnung zu ändern."
+    },
+    "pet_tag_missing": {
+      "message": "Für das Haustier {pet_id} ist kein gültiger Mikrochip oder Halsbandanhänger hinterlegt."
+    },
+    "access_requires_pet": {
+      "message": "Wähle ein Haustier, um dessen Zugangsprofil zu ändern."
+    },
+    "position_requires_pet": {
+      "message": "Wähle ein Haustier, um dessen Aufenthaltsort festzulegen."
+    },
+    "device_unavailable": {
+      "message": "Das Sure Petcare-Gerät oder Haustier {device_id} ist nicht verfügbar."
     }
   }
 }
