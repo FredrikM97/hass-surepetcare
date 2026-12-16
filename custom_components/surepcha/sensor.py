@@ -242,8 +242,7 @@ SENSOR_FIELDS: dict[ProductId, tuple[SurePetCareSensorEntityDescription, ...]] =
         *_device_fields,
         SurePetCareSensorEntityDescription(
             key="bowl_0_weight",
-            translation_key="bowl_weight",
-            translation_placeholders={"bowl": "One"},
+            translation_key="bowl_0_weight",
             device_class=SensorDeviceClass.WEIGHT,
             state_class=SensorStateClass.MEASUREMENT,
             timeline_events=_feeder_events,
@@ -252,8 +251,7 @@ SENSOR_FIELDS: dict[ProductId, tuple[SurePetCareSensorEntityDescription, ...]] =
         ),
         SurePetCareSensorEntityDescription(
             key="bowl_1_weight",
-            translation_key="bowl_weight",
-            translation_placeholders={"bowl": "Two"},
+            translation_key="bowl_1_weight",
             device_class=SensorDeviceClass.WEIGHT,
             state_class=SensorStateClass.MEASUREMENT,
             timeline_events=_feeder_events,

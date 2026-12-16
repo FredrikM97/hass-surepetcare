@@ -3,6 +3,7 @@ from collections.abc import Callable, Coroutine
 from typing import Any
 
 import probatio as vol
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from surepcio.devices.device import DeviceBase, SurePetCareBase
 from surepcio.devices.pet import Pet
@@ -62,7 +63,10 @@ async def async_set_debug_logging(call):
 async def async_set_control(call):
     coordinator, device = get_coordinator(call.hass, call.data.get("device_id"))
     if not isinstance(device, DeviceBase):
-        raise TypeError("Control settings require a device, not a pet")
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="control_requires_device",
+        )
     await coordinator.client.api(device.set_control(**call.data.get("control", {})))
 
 
@@ -80,10 +84,17 @@ async def async_set_tag(call):
     device_coordinator, device = get_coordinator(call.hass, call.data.get("device_id"))
     _, pet = get_coordinator(call.hass, call.data.get("pet_id"))
     if not isinstance(device, DeviceBase) or not isinstance(pet, Pet):
-        raise TypeError("Tag assignment requires a device and a pet")
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="assignment_requires_device_and_pet",
+        )
     pet_tag = pet.tag
     if pet_tag is None or pet_tag <= 0:
-        raise ValueError(f"Pet {pet.id} has no valid tag")
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="pet_tag_missing",
+            translation_placeholders={"pet_id": str(pet.id)},
+        )
     await device_coordinator.client.api(
         device.set_tag(pet_tag, ModifyDeviceTag[call.data["action"]])
     )
@@ -104,7 +115,10 @@ async def set_pet_access_mode(call) -> None:
     _, device = get_coordinator(call.hass, call.data.get("device_id"))
     pet_coordinator, pet = get_coordinator(call.hass, call.data.get("pet_id"))
     if not isinstance(pet, Pet):
-        raise TypeError("Access profiles require a pet")
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="access_requires_pet",
+        )
     await pet_coordinator.client.api(
         pet.set_profile(device.id, PetDeviceLocationProfile[call.data["profile"]])
     )
@@ -123,7 +137,10 @@ async def set_pet_position(call) -> None:
     """Set pet position to inside or outside"""
     pet_coordinator, pet = get_coordinator(call.hass, call.data.get("pet_id"))
     if not isinstance(pet, Pet):
-        raise TypeError("Position updates require a pet")
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="position_requires_pet",
+        )
     await pet_coordinator.client.api(pet.set_position(PetLocation[call.data["action"]]))
 
 
@@ -146,13 +163,21 @@ def get_coordinator(hass, device_id) -> tuple[SurePetCareCoordinator, SurePetCar
         hass, device_id, domain=DOMAIN
     )
     if device_entry is None or config_entry is None:
-        raise ValueError(f"No coordinator found for device_id {device_id}")
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="device_unavailable",
+            translation_placeholders={"device_id": str(device_id)},
+        )
 
     device_identifiers = {
         identifier for identifier in device_entry.identifiers if identifier[0] == DOMAIN
     }
     if not device_identifiers:
-        raise ValueError(f"No coordinator found for device_id {device_id}")
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="device_unavailable",
+            translation_placeholders={"device_id": str(device_id)},
+        )
 
     for entry in hass.config_entries.async_loaded_entries(DOMAIN):
         if entry.entry_id != config_entry.entry_id:
@@ -164,4 +189,8 @@ def get_coordinator(hass, device_id) -> tuple[SurePetCareCoordinator, SurePetCar
                 if (DOMAIN, str(device.id)) in device_identifiers:
                     return coordinator, device
 
-    raise ValueError(f"No coordinator found for device_id {device_id}")
+    raise ServiceValidationError(
+        translation_domain=DOMAIN,
+        translation_key="device_unavailable",
+        translation_placeholders={"device_id": str(device_id)},
+    )

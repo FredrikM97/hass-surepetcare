@@ -30,8 +30,7 @@ NUMBER_FIELDS: dict[ProductId, tuple[SurePetCareNumberEntityDescription, ...]] =
     ProductId.FEEDER_CONNECT: (
         SurePetCareNumberEntityDescription(
             key="bowl_0_target_weight",
-            translation_key="target_weight",
-            translation_placeholders={"bowl": "One"},
+            translation_key="bowl_0_target_weight",
             icon="mdi:scale",
             mode=NumberMode.SLIDER,
             entity_category=EntityCategory.CONFIG,
@@ -44,8 +43,7 @@ NUMBER_FIELDS: dict[ProductId, tuple[SurePetCareNumberEntityDescription, ...]] =
         ),
         SurePetCareNumberEntityDescription(
             key="bowl_1_target_weight",
-            translation_key="target_weight",
-            translation_placeholders={"bowl": "Two"},
+            translation_key="bowl_1_target_weight",
             icon="mdi:scale",
             mode=NumberMode.SLIDER,
             entity_category=EntityCategory.CONFIG,
