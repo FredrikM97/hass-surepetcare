@@ -536,7 +536,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': 'bowl_weight',
+    'translation_key': 'bowl_0_weight',
     'unique_id': '22222-bowl_0_weight',
     'unit_of_measurement': <UnitOfMass.GRAMS: 'g'>,
   })
@@ -599,7 +599,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': 'bowl_weight',
+    'translation_key': 'bowl_1_weight',
     'unique_id': '22222-bowl_1_weight',
     'unit_of_measurement': <UnitOfMass.GRAMS: 'g'>,
   })
@@ -1568,7 +1568,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': 'bowl_weight',
+    'translation_key': 'bowl_0_weight',
     'unique_id': '269654-bowl_0_weight',
     'unit_of_measurement': <UnitOfMass.GRAMS: 'g'>,
   })
@@ -1631,7 +1631,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': 'bowl_weight',
+    'translation_key': 'bowl_1_weight',
     'unique_id': '269654-bowl_1_weight',
     'unit_of_measurement': <UnitOfMass.GRAMS: 'g'>,
   })
@@ -3582,7 +3582,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': 'bowl_weight',
+    'translation_key': 'bowl_0_weight',
     'unique_id': '22222-bowl_0_weight',
     'unit_of_measurement': <UnitOfMass.GRAMS: 'g'>,
   })
@@ -3645,7 +3645,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': 'bowl_weight',
+    'translation_key': 'bowl_1_weight',
     'unique_id': '22222-bowl_1_weight',
     'unit_of_measurement': <UnitOfMass.GRAMS: 'g'>,
   })
@@ -4614,7 +4614,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': 'bowl_weight',
+    'translation_key': 'bowl_0_weight',
     'unique_id': '269654-bowl_0_weight',
     'unit_of_measurement': <UnitOfMass.GRAMS: 'g'>,
   })
@@ -4677,7 +4677,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': 'bowl_weight',
+    'translation_key': 'bowl_1_weight',
     'unique_id': '269654-bowl_1_weight',
     'unit_of_measurement': <UnitOfMass.GRAMS: 'g'>,
   })
