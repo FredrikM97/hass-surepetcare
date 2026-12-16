@@ -4,7 +4,6 @@ from string import Formatter
 
 import yaml
 
-
 # Home Assistant uses English for these categories in locales that have not
 # translated them yet. German is expected to cover all integration strings.
 OPTIONAL_CATEGORIES = {"services", "exceptions"}
@@ -150,8 +149,9 @@ def test_german_placeholder_consistency() -> None:
             if isinstance(value, dict):
                 yield from placeholders(value, path)
             else:
-                yield path, {
-                    field for _, field, _, _ in Formatter().parse(value) if field
-                }
+                yield (
+                    path,
+                    {field for _, field, _, _ in Formatter().parse(value) if field},
+                )
 
     assert dict(placeholders(english)) == dict(placeholders(german))
