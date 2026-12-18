@@ -1270,7 +1270,7 @@ dev = [
     { name = "mypy", specifier = "==2.4.1" },
     { name = "pre-commit", specifier = "==4.7.0" },
     { name = "probatio", specifier = "==0.13.0" },
-    { name = "py-surepetcare", specifier = "==0.6.5" },
+    { name = "py-surepetcare", git = "https://github.com/FredrikM97/py-surepetcare.git?rev=main" },
     { name = "pytest-cov", specifier = "==7.1.0" },
     { name = "pytest-homeassistant", specifier = "==2026.12.2" },
     { name = "ruff", specifier = "==0.17.6" },
@@ -2147,14 +2147,10 @@ wheels = [
 [[package]]
 name = "py-surepetcare"
 version = "0.6.5"
-source = { registry = "https://pypi.org/simple" }
+source = { git = "https://github.com/FredrikM97/py-surepetcare.git?rev=main#33aa914fd9bcfcd4058583cb18c13d4fbb71fc52" }
 dependencies = [
     { name = "aiohttp" },
     { name = "pydantic" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/96/b9/9291a2ba68a268601c5a61fecb3a6d17facc0fd306cec6cc43fb52201d61/py_surepetcare-0.6.5.tar.gz", hash = "sha256:3b0eee77af898964668a2328c8a5beb734a4064046ba96c011e1c33a87671358", size = 36523, upload-time = "2026-12-16T12:36:58.365Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/c4/a3/30beaef5a903d6737ade2e4de523cc2abb297f8cdc0190d3aa7b80822118/py_surepetcare-0.6.5-py3-none-any.whl", hash = "sha256:6fb4446bb03a6d7cf880fc6b7a9dc75f1eaf332b18c860771e831bfb6f92fde8", size = 50954, upload-time = "2026-12-16T12:36:57.106Z" },
 ]
 
 [[package]]
