@@ -8,6 +8,7 @@ from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import async_get as async_get_device_registry
 from pytest_homeassistant.common import MockConfigEntry
+from surepcio.command import Command
 from surepcio.devices.device import DeviceBase
 from surepcio.enums import (
     ModifyDeviceTag,
@@ -243,7 +244,12 @@ async def test_platform_setup_and_set_pet_position_service(
         },
         blocking=True,
     )
-    command = mock_client.api.await_args.args[0]
+    command = next(
+        call.args[0]
+        for call in mock_client.api.await_args_list
+        if isinstance(call.args[0], Command)
+        and call.args[0].endpoint.endswith("/position")
+    )
     assert command.params["where"] == PetLocation.INSIDE.value
 
 

@@ -125,6 +125,7 @@ async def set_pet_position(call) -> None:
     if not isinstance(pet, Pet):
         raise TypeError("Position updates require a pet")
     await pet_coordinator.client.api(pet.set_position(PetLocation[call.data["action"]]))
+    await pet_coordinator.async_refresh()
 
 
 @global_service(

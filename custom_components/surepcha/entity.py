@@ -267,4 +267,7 @@ class SurePetCareBaseEntity(CoordinatorEntity[SurePetCareCoordinator], RestoreEn
             )
         value = description.prepare_command_value(value, self)
         await self.coordinator.client.api(description.command(self, value))
-        await self.coordinator.async_refresh_device(self.device)
+        if description.timeline_events:
+            await self.coordinator.async_refresh()
+        else:
+            await self.coordinator.async_refresh_device(self.device)
