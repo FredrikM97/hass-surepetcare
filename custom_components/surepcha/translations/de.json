@@ -181,7 +181,7 @@
           "unlocked": "Entsperrt",
           "allow_in": "Nur hinein",
           "allow_out": "Nur hinaus",
-          "curfew_mode": "Udgangsforbud"
+          "curfew_mode": "Ausgangssperre"
         }
       },
       "add_assigned_device": {
