@@ -120,6 +120,9 @@
       },
       "last_activity": {
         "name": "Letzte Aktivität"
+      },
+      "battery_voltage": {
+        "name": "Batteriespannung"
       }
     },
     "number": {
@@ -295,8 +298,17 @@
         "data": {
           "location": "Standort",
           "location_inside": "Standort drinnen",
-          "location_outside": "Standort draußen"
+          "location_outside": "Standort draußen",
+          "battery_type": "Batterietyp"
         }
+      }
+    }
+  },
+  "selector": {
+    "battery_type": {
+      "options": {
+        "alkaline": "Alkaline",
+        "nimh": "Wiederaufladbar NiMH"
       }
     }
   }

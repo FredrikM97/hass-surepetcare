@@ -241,3 +241,31 @@ async def test_timeline_labels_are_ha_owned_and_resolved_without_new_events(
     event.movements[0].direction = DoorDirection.LEFT
     coordinator._publish_timeline(event)
     await capture("unknown-device-outside")
+
+
+@patch("custom_components.surepcha.PLATFORMS", [Platform.SENSOR])
+@pytest.mark.asyncio
+async def test_battery_level_uses_configured_battery_type(
+    hass: HomeAssistant,
+    mock_client,
+    mock_config_entry: MockConfigEntry,
+    mock_devices,
+    mock_pets,
+) -> None:
+    """A NiMH battery type maps the same voltage to a higher percentage."""
+    options = mock_config_entry.options
+    devices = {**options[OPTION_DEVICES]}
+    devices["269654"] = {**devices["269654"], "battery_type": "nimh"}
+    entry = MockConfigEntry(
+        domain=mock_config_entry.domain,
+        data=mock_config_entry.data,
+        options={**options, OPTION_DEVICES: devices},
+        unique_id=mock_config_entry.unique_id,
+    )
+
+    await initialize_entry(hass, mock_client, entry, mock_devices, mock_pets)
+
+    # 5.015 V over 4 cells: 13% for alkaline (1.6-1.2 V), 51% for NiMH (1.4-1.1 V)
+    assert hass.states.get("sensor.maui_matlada_old_battery").state == "51"
+    # Devices without the option keep the alkaline curve
+    assert hass.states.get("sensor.katzenklappe_battery").state == "87"

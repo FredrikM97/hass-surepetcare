@@ -120,6 +120,9 @@
       },
       "last_activity": {
         "name": "Dernière activité"
+      },
+      "battery_voltage": {
+        "name": "Tension des piles"
       }
     },
     "number": {
@@ -295,8 +298,17 @@
         "data": {
           "location": "Lieu",
           "location_inside": "Lieu intérieur",
-          "location_outside": "Lieu extérieur"
+          "location_outside": "Lieu extérieur",
+          "battery_type": "Type de piles"
         }
+      }
+    }
+  },
+  "selector": {
+    "battery_type": {
+      "options": {
+        "alkaline": "Alcalines",
+        "nimh": "Rechargeables NiMH"
       }
     }
   }

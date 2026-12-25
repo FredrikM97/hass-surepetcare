@@ -96,16 +96,19 @@
       'DUAL_SCAN_CONNECT': list([
         'entity_information',
         'battery_level',
+        'battery_voltage',
         'rssi',
       ]),
       'DUAL_SCAN_PET_DOOR': list([
         'entity_information',
         'battery_level',
+        'battery_voltage',
         'rssi',
       ]),
       'FEEDER_CONNECT': list([
         'entity_information',
         'battery_level',
+        'battery_voltage',
         'rssi',
         'bowl_0_weight',
         'bowl_1_weight',
@@ -115,6 +118,7 @@
       'NO_ID_DOG_BOWL_CONNECT': list([
         'entity_information',
         'battery_level',
+        'battery_voltage',
         'rssi',
       ]),
       'PET': list([
@@ -128,11 +132,13 @@
       'PET_DOOR': list([
         'entity_information',
         'battery_level',
+        'battery_voltage',
         'rssi',
       ]),
       'POSEIDON_CONNECT': list([
         'entity_information',
         'battery_level',
+        'battery_voltage',
         'rssi',
         'bowl_volume',
         'fill_percent',
@@ -185,6 +191,10 @@
     tuple(
       'sensor',
       'battery_level',
+    ),
+    tuple(
+      'sensor',
+      'battery_voltage',
     ),
     tuple(
       'sensor',
@@ -265,6 +275,7 @@
       'sensor': list([
         'entity_information',
         'battery_level',
+        'battery_voltage',
         'rssi',
         'bowl_0_weight',
         'bowl_1_weight',

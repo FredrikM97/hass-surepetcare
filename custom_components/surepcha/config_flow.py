@@ -12,12 +12,20 @@ from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, CONF_TOKEN
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers.device_registry import callback
-from homeassistant.helpers.selector import AreaSelector
+from homeassistant.helpers.selector import (
+    AreaSelector,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+)
 from surepcio import Household, SurePetcareClient, get_device_features
 from surepcio.enums import ProductId
 from surepcio.security.exceptions import ApiError, AuthenticationError
 
 from .const import (
+    BATTERY_TYPE,
+    BATTERY_TYPE_ALKALINE,
+    BATTERY_VOLTAGES,
     CLIENT_DEVICE_ID,
     DOMAIN,
     ENTRY_ID,
@@ -34,12 +42,22 @@ from .const import (
     TIMELINE_POLLING_SPEED,
     TOKEN,
 )
+from .entity import ACTIVITY_PRODUCTS
 
 logger = logging.getLogger(__name__)
 
 MANUAL_PROPERTIES_SCHEMA = {
     vol.Optional(LOCATION_INSIDE): AreaSelector(),
     vol.Optional(LOCATION_OUTSIDE): AreaSelector(),
+}
+BATTERY_SCHEMA = {
+    vol.Optional(BATTERY_TYPE, default=BATTERY_TYPE_ALKALINE): SelectSelector(
+        SelectSelectorConfig(
+            options=list(BATTERY_VOLTAGES),
+            mode=SelectSelectorMode.DROPDOWN,
+            translation_key=BATTERY_TYPE,
+        )
+    )
 }
 TIMELINE_CONFIG_SCHEMA = {
     vol.Optional(TIMELINE_POLLING_SPEED, default=SCAN_INTERVAL): vol.All(
@@ -49,10 +67,13 @@ TIMELINE_CONFIG_SCHEMA = {
 
 
 def device_config_schema(product_id: int | str | None) -> dict[Any, Any]:
-    """Offer the optional location labels advertised by PS."""
+    """Offer location labels advertised by PS and the battery type."""
     schema: dict[Any, Any] = {}
     if "location_labels" in get_device_features(product_id):
         schema.update(MANUAL_PROPERTIES_SCHEMA)
+    # The battery-powered products are the ones that report activity.
+    if product_id in ACTIVITY_PRODUCTS:
+        schema.update(BATTERY_SCHEMA)
     return schema
 
 

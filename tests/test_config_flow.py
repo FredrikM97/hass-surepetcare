@@ -20,6 +20,8 @@ from custom_components.surepcha.config_flow import (
     device_config_schema,
 )
 from custom_components.surepcha.const import (
+    BATTERY_TYPE,
+    BATTERY_TYPE_ALKALINE,
     CLIENT_DEVICE_ID,
     CONF_EMAIL,
     CONF_PASSWORD,
@@ -195,7 +197,7 @@ async def test_options_flow(hass: HomeAssistant, mock_config_entry):
         _device_picker_options(mock_config_entry.options[OPTION_DEVICES])
     )
     assert device_sections["1299453"] in result4["data_schema"].schema
-    assert device_sections["269654"] not in result4["data_schema"].schema
+    assert device_sections["269654"] in result4["data_schema"].schema
     assert device_sections["727608"] in result4["data_schema"].schema
 
     result5 = await hass.config_entries.options.async_configure(
@@ -214,10 +216,12 @@ async def test_options_flow(hass: HomeAssistant, mock_config_entry):
         PRODUCT_ID: 6,
         LOCATION_INSIDE: "Kitchen",
         LOCATION_OUTSIDE: "Garden",
+        BATTERY_TYPE: BATTERY_TYPE_ALKALINE,
     }
     assert mock_config_entry.options[OPTION_DEVICES]["269654"] == {
         NAME: "Feeder",
         PRODUCT_ID: 4,
+        BATTERY_TYPE: BATTERY_TYPE_ALKALINE,
     }
     await hass.async_block_till_done()
 
