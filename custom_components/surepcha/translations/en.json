@@ -120,6 +120,9 @@
       },
       "last_activity": {
         "name": "Last Activity"
+      },
+      "battery_voltage": {
+        "name": "Battery voltage"
       }
     },
     "number": {
@@ -295,8 +298,17 @@
         "data": {
           "location": "Location",
           "location_inside": "Inside location",
-          "location_outside": "Outside location"
+          "location_outside": "Outside location",
+          "battery_type": "Battery type"
         }
+      }
+    }
+  },
+  "selector": {
+    "battery_type": {
+      "options": {
+        "alkaline": "Alkaline",
+        "nimh": "Rechargeable NiMH"
       }
     }
   }

@@ -31,3 +31,12 @@ DEVICES = "devices"
 NAME = "name"
 MANUAL_PROPERTIES = "manual_properties"
 HOUSEHOLD_ID = "household_id"
+
+BATTERY_TYPE = "battery_type"
+BATTERY_TYPE_ALKALINE = "alkaline"
+BATTERY_TYPE_NIMH = "nimh"
+# Per-cell (full, empty) voltages used to compute the battery percentage
+BATTERY_VOLTAGES: dict[str, tuple[float, float]] = {
+    BATTERY_TYPE_ALKALINE: (1.6, 1.2),
+    BATTERY_TYPE_NIMH: (1.4, 1.1),
+}

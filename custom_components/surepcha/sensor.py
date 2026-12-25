@@ -19,6 +19,7 @@ from homeassistant.const import (
     ATTR_UNIT_OF_MEASUREMENT,
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
+    UnitOfElectricPotential,
     UnitOfMass,
     UnitOfVolume,
 )
@@ -35,10 +36,14 @@ from surepcio.enums import PetLocation, ProductId, TimelineEventType
 from surepcio.timeline import TimelineEvent
 
 from .const import (
+    BATTERY_TYPE,
+    BATTERY_TYPE_ALKALINE,
+    BATTERY_VOLTAGES,
     LOCATION_INSIDE,
     LOCATION_OUTSIDE,
     MANUAL_PROPERTIES,
     NAME,
+    OPTION_DEVICES,
     OPTION_PROPERTIES,
 )
 from .coordinator import SurePetcareConfigEntry
@@ -51,6 +56,18 @@ from .entity import (
 from .helper import bowl_target, get_device_options, has_second_bowl, serialize
 
 logger = logging.getLogger(__name__)
+
+
+def battery_level(entity: SurePetCareBaseEntity) -> int | None:
+    """Return battery percentage using the configured battery type of the device."""
+    options = entity.coordinator.config_entry.options.get(OPTION_DEVICES, {})
+    battery_type = options.get(str(entity.device.id), {}).get(BATTERY_TYPE)
+    voltage_full, voltage_low = BATTERY_VOLTAGES.get(
+        battery_type, BATTERY_VOLTAGES[BATTERY_TYPE_ALKALINE]
+    )
+    return entity.device.calculate_battery_level(
+        voltage_full=voltage_full, voltage_low=voltage_low
+    )
 
 
 def sum_targets(device: Any) -> float | None:
@@ -211,11 +228,22 @@ _device_fields = (
     ),
     SurePetCareSensorEntityDescription(
         key="battery_level",
-        value="battery_level",
+        value=battery_level,
         device_class=SensorDeviceClass.BATTERY,
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="%",
+    ),
+    SurePetCareSensorEntityDescription(
+        key="battery_voltage",
+        translation_key="battery_voltage",
+        value="status.battery",
+        device_class=SensorDeviceClass.VOLTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        suggested_display_precision=2,
     ),
     SurePetCareSensorEntityDescription(
         key="rssi",

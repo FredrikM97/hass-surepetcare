@@ -120,6 +120,9 @@
       },
       "last_activity": {
         "name": "Senaste aktivitet"
+      },
+      "battery_voltage": {
+        "name": "Batterispänning"
       }
     },
     "number": {
@@ -295,8 +298,17 @@
         "data": {
           "location": "Plats",
           "location_inside": "Inomhusplats",
-          "location_outside": "Utomhusplats"
+          "location_outside": "Utomhusplats",
+          "battery_type": "Batterityp"
         }
+      }
+    }
+  },
+  "selector": {
+    "battery_type": {
+      "options": {
+        "alkaline": "Alkaliska",
+        "nimh": "Laddningsbara NiMH"
       }
     }
   }
